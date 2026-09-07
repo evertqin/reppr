@@ -11,6 +11,7 @@ export interface SettingsState {
   ttsVolume: number;
   beepVolume: number;
   theme: Theme;
+  tvMode: boolean;
   setBeepsEnabled: (v: boolean) => void;
   setTtsEnabled: (v: boolean) => void;
   setTtsVoice: (v: string | null) => void;
@@ -18,6 +19,7 @@ export interface SettingsState {
   setTtsVolume: (v: number) => void;
   setBeepVolume: (v: number) => void;
   setTheme: (t: Theme) => void;
+  setTvMode: (v: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -30,6 +32,7 @@ export const useSettingsStore = create<SettingsState>()(
       ttsVolume: 1.0,
       beepVolume: 0.5,
       theme: 'dark',
+      tvMode: false,
       setBeepsEnabled: (v) => set({ beepsEnabled: v }),
       setTtsEnabled: (v) => set({ ttsEnabled: v }),
       setTtsVoice: (v) => set({ ttsVoice: v }),
@@ -37,6 +40,7 @@ export const useSettingsStore = create<SettingsState>()(
       setTtsVolume: (v) => set({ ttsVolume: v }),
       setBeepVolume: (v) => set({ beepVolume: v }),
       setTheme: (t) => set({ theme: t }),
+      setTvMode: (v) => set({ tvMode: v }),
     }),
     { name: 'reppr:settings:v2' },
   ),

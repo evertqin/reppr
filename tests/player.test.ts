@@ -118,6 +118,23 @@ describe('player reducer', () => {
     expect(s.done).toBe(true);
   });
 
+  it('waits for explicit completion of program reps beyond the estimated duration', () => {
+    const steps: Step[] = [
+      { kind: 'work', exerciseId: 'pushup', blockIndex: 0, itemIndex: 0, round: 1,
+        reps: 8, repRange: { min: 8, max: 12 }, durationSec: 24 },
+      { kind: 'rest', blockIndex: 0, round: 1, scope: 'item', durationSec: 60 },
+    ];
+    let state = reducer(initialState(steps), { type: 'start' });
+    state = reducer(state, { type: 'tick', deltaMs: 3000 });
+    state = reducer(state, { type: 'tick', deltaMs: 180000 });
+    expect(state.status).toBe('work');
+    expect(state.stepIndex).toBe(0);
+    state = reducer(state, { type: 'completeWork' });
+    expect(state.status).toBe('rest');
+    state = reducer(state, { type: 'tick', deltaMs: 60000 });
+    expect(state.done).toBe(true);
+  });
+
   it('abort returns to a finished/empty state', () => {
     let s = reducer(init(), { type: 'start' });
     s = reducer(s, { type: 'abort' });

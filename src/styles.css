@@ -526,7 +526,78 @@ button.big {
   font-weight: 700;
 }
 
+/* TV mode keeps set entry beside the demonstration and highlights remote focus. */
+.tv-mode button {
+  min-height: 64px;
+  padding: 12px 24px;
+  font-size: 1.25rem;
+}
+.tv-mode :is(button, a, summary):focus {
+  outline: 4px solid var(--fg);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px var(--accent-strong);
+}
+.tv-layout .page { max-width: 1600px; }
+.tv-mode.player { min-height: calc(100vh - 100px); gap: 16px; padding: 0; }
+.tv-mode .player-work { max-width: 1500px; grid-template-columns: minmax(240px, 0.85fr) minmax(360px, 1.15fr); }
+.tv-mode .player-anim { min-width: 0; }
+.tv-mode .player-anim h2 { font-size: 2rem; margin: 8px 0; }
+.tv-mode .player-anim > .muted { font-size: 1.2rem; margin: 4px 0; }
+.tv-set-panel { margin: 0; padding: 20px; min-width: 0; }
+.tv-set-panel .program-step-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 1.1rem; gap: 12px; }
+.tv-set-panel .program-step-grid > :last-child { grid-column: span 2; }
+.tv-set-panel .program-step-grid > :nth-child(4) { display: none; }
+.tv-rep-controls { display: flex; flex-direction: column; gap: 16px; }
+.tv-rep-counter { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.tv-rep-counter button { min-width: 80px; font-size: 2rem; }
+.tv-rep-counter output { min-width: 120px; text-align: center; font-size: 4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tv-rep-counter output span { display: block; font-size: 1.1rem; font-weight: 400; }
+.tv-mode .tv-log-button { font-size: 1.5rem; font-weight: 700; }
+.tv-skip-button { margin-top: 8px; }
+.tv-remote-hint { text-align: center; margin: 0; font-size: 1rem; }
+.tv-mode .player-controls { flex-wrap: wrap; }
+.tv-mode .next-chip { margin-left: 0; }
+
+@media (min-width: 761px) and (max-height: 800px) {
+  .tv-mode.player { gap: 12px; }
+  .tv-mode button { min-height: 52px; padding: 8px 18px; }
+  .tv-set-panel { padding: 16px; }
+  .tv-set-panel .program-step-grid { font-size: 1rem; gap: 8px; }
+  .tv-rep-controls { gap: 12px; }
+  .tv-rep-counter output { font-size: 3rem; }
+}
+
+@media (min-width: 1400px) and (min-height: 801px) {
+  .tv-mode button { min-height: 80px; font-size: 1.5rem; }
+  .tv-mode .tv-log-button { font-size: 1.8rem; }
+  .tv-set-panel .program-step-grid { font-size: 1.35rem; }
+  .tv-rep-counter output { font-size: 6rem; }
+  .tv-remote-hint { font-size: 1.2rem; }
+  .tv-mode .player-anim > svg { width: 300px; height: 420px; }
+}
+
+@media (min-width: 761px) and (max-height: 600px) {
+  .tv-mode.player { gap: 8px; }
+  .tv-mode button { min-height: 44px; font-size: 1.1rem; padding: 6px 14px; }
+  .tv-set-panel { padding: 12px; }
+  .tv-set-panel .program-step-grid > :nth-child(n+4) { display: none; }
+  .tv-rep-controls { gap: 8px; }
+  .tv-rep-counter output { font-size: 2rem; }
+  .tv-mode .tv-log-button { font-size: 1.25rem; }
+  .tv-mode .player-anim > svg { width: 150px; height: 180px; }
+  .tv-mode .player-anim h2 { font-size: 1.4rem; }
+  .tv-mode .player-anim > .muted { font-size: 1rem; }
+}
+
 @media (max-width: 760px) {
+  .tv-layout .nav { flex-wrap: wrap; gap: 8px; }
+  .tv-mode .player-work { grid-template-columns: 1fr; padding: 0; }
+  .tv-mode .player-bar { flex-wrap: wrap; }
+  .tv-mode button { padding: 10px 16px; }
+  .tv-set-panel .program-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tv-set-panel .program-step-grid > :last-child { grid-column: 1 / -1; }
+  .tv-rep-counter { gap: 12px; }
+  .tv-rep-counter button { min-width: 64px; }
   .program-step-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

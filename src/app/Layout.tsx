@@ -4,6 +4,7 @@ import { useSettingsStore } from '../features/settings/store';
 
 export function Layout() {
   const theme = useSettingsStore((s) => s.theme);
+  const tvMode = useSettingsStore((s) => s.tvMode);
   useEffect(() => {
     if (theme === 'auto') {
       document.documentElement.removeAttribute('data-theme');
@@ -13,7 +14,7 @@ export function Layout() {
   }, [theme]);
 
   return (
-    <div className="layout">
+    <div className={tvMode ? 'layout tv-layout' : 'layout'}>
       <nav className="nav" aria-label="Main">
         <span className="brand">reppr</span>
         <NavLink to="/" end>My Program</NavLink>

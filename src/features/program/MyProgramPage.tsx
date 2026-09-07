@@ -15,6 +15,8 @@ import {
   resolveExerciseTarget,
 } from './model';
 import { useProgramStore } from './store';
+import { useSettingsStore } from '../settings/store';
+import { useTvNavigation } from '../player/useTvNavigation';
 
 function fmtWeight(weightLb: number): string {
   if (weightLb <= 0) return 'Bodyweight';
@@ -23,6 +25,9 @@ function fmtWeight(weightLb: number): string {
 
 export function MyProgramPage() {
   const navigate = useNavigate();
+  const tvMode = useSettingsStore((state) => state.tvMode);
+  const setTvMode = useSettingsStore((state) => state.setTvMode);
+  const tvNavigation = useTvNavigation(tvMode, 'program');
   const upsertPlan = usePlansStore((state) => state.upsertPlan);
 
   const sessionCursor = useProgramStore((state) => state.sessionCursor);
@@ -83,7 +88,7 @@ export function MyProgramPage() {
   };
 
   return (
-    <div className="card">
+    <div className={tvMode ? 'card tv-mode' : 'card'} {...tvNavigation}>
       <header className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <h1 style={{ marginBottom: 6 }}>My Program</h1>
@@ -94,10 +99,16 @@ export function MyProgramPage() {
             Week {week} of {HYPERTROPHY_PROGRAM.weeks}
           </div>
         </div>
-        <button type="button" className="primary" onClick={onStartWorkout}>
-          Start workout
-        </button>
+        <div className="row">
+          <button type="button" aria-pressed={tvMode} onClick={() => setTvMode(!tvMode)}>
+            TV mode: {tvMode ? 'On' : 'Off'}
+          </button>
+          <button type="button" className="primary" data-tv-primary onClick={onStartWorkout}>
+            Start workout
+          </button>
+        </div>
       </header>
+      {tvMode && <p className="muted">Use the arrow buttons to choose an action and OK to confirm.</p>}
 
       {missingExerciseIds.length > 0 && (
         <p role="alert" style={{ color: 'var(--danger)' }}>

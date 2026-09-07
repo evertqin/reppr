@@ -9,6 +9,8 @@ import { playBeep, primeAudio } from '../../audio/beeps';
 import { createSpeaker } from '../../audio/speech';
 import { useTicker } from './useTicker';
 import { useWakeLock } from './useWakeLock';
+import { useTvNavigation } from './useTvNavigation';
+import { TvRepControls } from './TvRepControls';
 import { useProgramStore } from '../program/store';
 import {
   buildSteps,
@@ -129,6 +131,9 @@ export function PlayerPage() {
   const [state, dispatch] = useReducer(reducer, steps, initialState);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [repLogByStep, setRepLogByStep] = useState<Record<number, number | null>>({});
+  const tvMode = useSettingsStore((s) => s.tvMode);
+  const setTvMode = useSettingsStore((s) => s.setTvMode);
+  const tvNavigation = useTvNavigation(tvMode, `${planId}:${state.status}:${state.stepIndex}`);
 
   const beepsEnabled = useSettingsStore((s) => s.beepsEnabled);
   const ttsEnabled = useSettingsStore((s) => s.ttsEnabled);
@@ -315,7 +320,11 @@ export function PlayerPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (tvMode || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input, select, textarea, [contenteditable="true"]')
+      ) return;
       const send = (ev: PlayerEvent) => {
         e.preventDefault();
         dispatch(ev);
@@ -342,7 +351,7 @@ export function PlayerPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state.status]);
+  }, [state.status, tvMode]);
 
   // Time-based progress across the whole plan. Sum of all step durations,
   // counting completed steps fully and the current step by its elapsed time.
@@ -427,9 +436,48 @@ export function PlayerPage() {
       : [];
   const currentItemLoggedReps = currentItemRepIndexes.map((idx) => repLogByStep[idx] ?? null);
   const currentSetLoggedValue = repLogByStep[state.stepIndex];
+  const previousSetReps = currentItemRepIndexes
+    .filter((idx) => {
+      const previous = state.steps[idx];
+      return (
+        idx < state.stepIndex && previous.kind === 'work' &&
+        step.kind === 'work' && previous.side === step.side
+      );
+    })
+    .map((idx) => repLogByStep[idx])
+    .filter((value): value is number => value != null)
+    .pop();
+  const programDetails = isProgramRepStep && step.kind === 'work' ? (
+    <div className="program-step-grid">
+      <div>
+        <strong>Set</strong>
+        <div className="muted">{step.setIndex ?? 1} / {step.totalSets ?? 1}</div>
+      </div>
+      <div>
+        <strong>Load</strong>
+        <div className="muted">{weightLabel(step.prescribedWeightLb)}</div>
+      </div>
+      <div>
+        <strong>Target</strong>
+        <div className="muted">{step.repRange?.min}-{step.repRange?.max} reps</div>
+      </div>
+      <div>
+        <strong>Previous</strong>
+        <div className="muted">{repLogLabel(step.previousReps ?? [])}</div>
+      </div>
+      <div>
+        <strong>Today</strong>
+        <div className="muted">{repLogLabel(currentItemLoggedReps)}</div>
+      </div>
+      <div>
+        <strong>Next</strong>
+        <div className="muted">{step.nextSessionTarget ?? 'Beat previous total'}</div>
+      </div>
+    </div>
+  ) : null;
 
   return (
-    <div className="player">
+    <div className={tvMode ? 'player tv-mode' : 'player'} {...tvNavigation}>
       <header className="player-bar">
         <div className="row" style={{ alignItems: 'center', gap: 12, flex: 1 }}>
           <strong>{block?.label ?? '—'}</strong>
@@ -441,6 +489,9 @@ export function PlayerPage() {
           </span>
         </div>
         <div className="row">
+          <button type="button" aria-pressed={tvMode} onClick={() => setTvMode(!tvMode)}>
+            TV mode: {tvMode ? 'On' : 'Off'}
+          </button>
           <button type="button" onClick={() => navigate(`/preview/${plan.id}`)}>
             Exit
           </button>
@@ -455,6 +506,7 @@ export function PlayerPage() {
             <button
               type="button"
               className="primary"
+              data-tv-primary
               onClick={() => {
                 primeAudio();
                 setStartedAt(performance.now());
@@ -486,41 +538,14 @@ export function PlayerPage() {
                   scale={1}
                 />
                 <h2 aria-live="polite">{currentExerciseName}</h2>
-                {step.reps != null ? (
+                {tvMode && isProgramRepStep ? (
+                  <p className="muted">{ex.cues[0]}</p>
+                ) : step.reps != null ? (
                   <>
                     <div className="big-counter" aria-live="polite">{step.reps} reps</div>
                     {isProgramRepStep && (
                       <div className="program-step-panel">
-                        <div className="program-step-grid">
-                          <div>
-                            <strong>Set</strong>
-                            <div className="muted">
-                              {step.setIndex ?? 1} / {step.totalSets ?? 1}
-                            </div>
-                          </div>
-                          <div>
-                            <strong>Load</strong>
-                            <div className="muted">{weightLabel(step.prescribedWeightLb)}</div>
-                          </div>
-                          <div>
-                            <strong>Target</strong>
-                            <div className="muted">
-                              {step.repRange?.min}-{step.repRange?.max} reps
-                            </div>
-                          </div>
-                          <div>
-                            <strong>Previous</strong>
-                            <div className="muted">{repLogLabel(step.previousReps ?? [])}</div>
-                          </div>
-                          <div>
-                            <strong>Today</strong>
-                            <div className="muted">{repLogLabel(currentItemLoggedReps)}</div>
-                          </div>
-                          <div>
-                            <strong>Next</strong>
-                            <div className="muted">{step.nextSessionTarget ?? 'Beat previous total'}</div>
-                          </div>
-                        </div>
+                        {programDetails}
                         <div className="program-rep-buttons">
                           {repChoices.map((choice) => (
                             <button
@@ -564,6 +589,8 @@ export function PlayerPage() {
                     <button
                       type="button"
                       className="primary big"
+                      data-tv-primary
+                      disabled={state.status !== 'work'}
                       onClick={() => {
                         if (isProgramRepStep) {
                           const fallback = currentSetLoggedValue ?? step.reps ?? step.repRange?.min ?? 0;
@@ -579,26 +606,42 @@ export function PlayerPage() {
                   <div className="big-timer">{fmtTime(remainSec)}</div>
                 )}
               </div>
-              <aside className="player-howto-panel" aria-label="How to do it">
-                <h3>How to do it</h3>
-                {ex.instructions.length > 0 && (
-                  <ol className="how-to-steps">
-                    {ex.instructions.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
-                )}
-                {ex.cues.length > 0 && (
-                  <>
-                    <h4>Cues</h4>
-                    <ul className="how-to-cues-list">
-                      {ex.cues.map((c, i) => (
-                        <li key={i}>{c}</li>
+              {tvMode && isProgramRepStep ? (
+                <section className="program-step-panel tv-set-panel" aria-label="Log this set">
+                  {programDetails}
+                  <TvRepControls
+                    key={state.stepIndex}
+                    initialReps={currentSetLoggedValue ?? previousSetReps ?? step.reps ?? 0}
+                    disabled={state.status !== 'work'}
+                    onComplete={(reps) => {
+                      if (state.status !== 'work') return;
+                      setRepLogByStep((prev) => ({ ...prev, [state.stepIndex]: reps }));
+                      dispatch({ type: 'completeWork' });
+                    }}
+                  />
+                </section>
+              ) : (
+                <aside className="player-howto-panel" aria-label="How to do it">
+                  <h3>How to do it</h3>
+                  {ex.instructions.length > 0 && (
+                    <ol className="how-to-steps">
+                      {ex.instructions.map((s, i) => (
+                        <li key={i}>{s}</li>
                       ))}
-                    </ul>
-                  </>
-                )}
-              </aside>
+                    </ol>
+                  )}
+                  {ex.cues.length > 0 && (
+                    <>
+                      <h4>Cues</h4>
+                      <ul className="how-to-cues-list">
+                        {ex.cues.map((c, i) => (
+                          <li key={i}>{c}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </aside>
+              )}
             </div>
           )}
         {isRest && step?.kind === 'rest' && (
@@ -620,7 +663,7 @@ export function PlayerPage() {
             <h2>Workout complete</h2>
             <p className="muted">Nice work.</p>
             <div className="row">
-              <button type="button" onClick={() => navigate(homePath)}>
+              <button type="button" data-tv-primary onClick={() => navigate(homePath)}>
                 Home
               </button>
               <button
@@ -637,29 +680,44 @@ export function PlayerPage() {
 
       {state.status !== 'idle' && state.status !== 'finished' && (
         <footer className="player-controls">
-          <button
-            type="button"
-            aria-label="Skip back"
-            onClick={() => dispatch({ type: 'skipBack' })}
-          >
-            ⏮
-          </button>
+          {!tvMode && (
+            <button
+              type="button"
+              aria-label="Skip back"
+              onClick={() => dispatch({ type: 'skipBack' })}
+            >
+              ⏮
+            </button>
+          )}
           {state.status === 'paused' ? (
-            <button type="button" className="primary" onClick={() => dispatch({ type: 'resume' })}>
+            <button
+              type="button"
+              className="primary"
+              data-tv-primary
+              onClick={() => dispatch({ type: 'resume' })}
+            >
               Resume
             </button>
           ) : (
-            <button type="button" onClick={() => dispatch({ type: 'pause' })}>
+            <button
+              type="button"
+              data-tv-primary={isRest || (isWork && step.reps == null) ? true : undefined}
+              disabled={state.status === 'countdown'}
+              onClick={() => dispatch({ type: 'pause' })}
+            >
               Pause
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Skip forward"
-            onClick={() => dispatch({ type: 'skipForward' })}
-          >
-            ⏭
-          </button>
+          {(!tvMode || !isProgramRepStep || isRest) && (
+            <button
+              type="button"
+              aria-label={tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : 'Skip forward'}
+              disabled={tvMode && state.status !== 'work' && state.status !== 'rest'}
+              onClick={() => dispatch({ type: 'skipForward' })}
+            >
+              {tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : '⏭'}
+            </button>
+          )}
           {nextExerciseName && (
             <span className="next-chip muted">
               Next: <strong>{nextExerciseName}</strong>

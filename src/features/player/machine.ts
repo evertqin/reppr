@@ -271,7 +271,9 @@ export function reducer(state: PlayerState, event: PlayerEvent): PlayerState {
       }
       const total = currentStepDurationMs(next);
       const step = state.steps[state.stepIndex];
-      // Rep-based work steps don't auto-advance unless time exceeds 1.5x estimated duration.
+      // Program sets require an explicit rep log or skip, even past the estimate.
+      if (step.kind === 'work' && step.reps != null && step.repRange) return next;
+      // Other rep-based work retains its estimated-duration fallback.
       const isRepWork = step.kind === 'work' && step.reps != null;
       const cap = isRepWork ? total * 1.5 : total;
       if (cap > 0 && next.elapsedMs >= cap) {

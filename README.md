@@ -61,6 +61,18 @@ The deploy script requires the [`gh`](https://cli.github.com/) CLI for watching 
 - Save & history: plans persist in `localStorage`; export/import JSON.
 - Extend the library: import portable enrichment files (JSON/CSV/XLSX) via Settings.
 
+## Using My Program on a TV
+
+Turn on **TV mode** on My Program or in the workout player. This preference is saved in that browser.
+During a program set, **Left/Right** adjusts the rep count, **Down** selects **Skip set**, and **Up** returns to logging.
+Press **OK/Enter** to activate the highlighted action. Further Up/Down presses reach Pause and the other controls.
+During rest, use the arrows to select **Pause** or **Skip rest**, then OK to confirm.
+
+The first set starts at the prescribed reps; later sets reuse the last logged count for that exercise and side.
+Program sets wait for an explicit log or skip. Rep counts can be below or above the target range.
+Large −/+ and action buttons also work with browsers that move a pointer using the remote.
+Direct arrow control requires a TV browser that passes those key presses to the page.
+
 ## Architecture
 
 ```
