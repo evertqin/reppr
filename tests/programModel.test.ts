@@ -52,6 +52,10 @@ describe('program model progression', () => {
 });
 
 describe('program plan creation', () => {
+  it('caps every program set rest at one minute', () => {
+    expect(HYPERTROPHY_PROGRAM.days.flatMap((day) => day.exercises).every((exercise) => exercise.restSec <= 60)).toBe(true);
+  });
+
   it('embeds programmed metadata for player and logging', () => {
     const day = getScheduledPrimaryDay(HYPERTROPHY_PROGRAM, 0);
     const firstTemplate = day.exercises[0];
@@ -72,6 +76,7 @@ describe('program plan creation', () => {
     expect(plan.programSession?.programId).toBe(HYPERTROPHY_PROGRAM.id);
     expect(plan.blocks[0].items[0].programmed?.repRange.min).toBeGreaterThan(0);
     expect(plan.blocks[0].items[0].programmed?.prescribedWeightLb).toBeGreaterThanOrEqual(0);
+    expect(plan.blocks[0].items[0].scheme.restSec).toBeLessThanOrEqual(60);
   });
 
   it('normalizes unilateral logs by set pair for progression', () => {

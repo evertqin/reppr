@@ -1,6 +1,9 @@
 import type { Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
+import { capSetRestSec } from '../../domain/timing';
 
 export type WorkSide = 'right' | 'left';
+
+const SIDE_TRANSITION_REST_SEC = 15;
 
 /**
  * A flat sequence of work/rest steps the player walks through.
@@ -68,17 +71,14 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
   const steps: Step[] = [];
   const sidesFor = (exercise: Exercise | undefined): (WorkSide | undefined)[] =>
     exercise?.unilateral ? ['right', 'left'] : [undefined];
-  const sideRestSec = (item: PlanItem, blockInterItemRestSec: number, exercise: Exercise | undefined): number => {
-    if (!exercise?.unilateral) return 0;
-    const regularRestSec = item.scheme.restSec > 0 ? item.scheme.restSec : blockInterItemRestSec;
-    return Math.round(regularRestSec / 2);
-  };
+  const sideRestSec = (exercise: Exercise | undefined): number =>
+    exercise?.unilateral ? SIDE_TRANSITION_REST_SEC : 0;
 
   plan.blocks.forEach((block, blockIndex) => {
     for (let r = 1; r <= block.rounds; r++) {
       block.items.forEach((item: PlanItem, itemIndex) => {
         const ex = byId.get(item.exerciseId);
-        const transitionRestSec = sideRestSec(item, block.interItemRestSec, ex);
+        const transitionRestSec = sideRestSec(ex);
         if (item.scheme.kind === 'time') {
           const scheme = item.scheme;
           // Each set within the item becomes one work + within-item rest pair.
@@ -106,13 +106,14 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 });
               }
             });
-            if (setIndex < scheme.sets - 1 && scheme.restSec > 0) {
+            const itemRestSec = capSetRestSec(scheme.restSec);
+            if (setIndex < scheme.sets - 1 && itemRestSec > 0) {
               steps.push({
                 kind: 'rest',
                 blockIndex,
                 round: r,
                 scope: 'item',
-                durationSec: scheme.restSec,
+                durationSec: itemRestSec,
               });
             }
           }
@@ -148,13 +149,14 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 });
               }
             });
-            if (setIndex < scheme.sets - 1 && scheme.restSec > 0) {
+            const itemRestSec = capSetRestSec(scheme.restSec);
+            if (setIndex < scheme.sets - 1 && itemRestSec > 0) {
               steps.push({
                 kind: 'rest',
                 blockIndex,
                 round: r,
                 scope: 'item',
-                durationSec: scheme.restSec,
+                durationSec: itemRestSec,
               });
             }
           }

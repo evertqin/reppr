@@ -141,19 +141,19 @@ describe('player reducer', () => {
     expect(s.done).toBe(true);
   });
 
-  it('expands unilateral work into right then left with half-rest between sides', () => {
+  it('expands unilateral work into right then left with a 15-second transition', () => {
     const steps = buildSteps(unilateralPlan, BY_ID);
     expect(steps).toHaveLength(7);
     expect(steps[0]).toMatchObject({ kind: 'work', exerciseId: 'single-arm-dumbbell-row', side: 'right' });
-    expect(steps[1]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 30 });
+    expect(steps[1]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 15 });
     expect(steps[2]).toMatchObject({ kind: 'work', exerciseId: 'single-arm-dumbbell-row', side: 'left' });
     expect(steps[3]).toMatchObject({ kind: 'rest', scope: 'item', durationSec: 60 });
     expect(steps[4]).toMatchObject({ kind: 'work', exerciseId: 'single-arm-dumbbell-row', side: 'right' });
-    expect(steps[5]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 30 });
+    expect(steps[5]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 15 });
     expect(steps[6]).toMatchObject({ kind: 'work', exerciseId: 'single-arm-dumbbell-row', side: 'left' });
   });
 
-  it('uses half of block rest between sides when item rest is zero', () => {
+  it('uses the fixed side-transition rest when item rest is zero', () => {
     const steps = buildSteps(
       {
         ...unilateralPlan,
@@ -174,6 +174,24 @@ describe('player reducer', () => {
       BY_ID,
     );
     expect(steps).toHaveLength(3);
-    expect(steps[1]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 10 });
+    expect(steps[1]).toMatchObject({ kind: 'rest', scope: 'side', durationSec: 15 });
+  });
+
+  it('caps between-set rest at one minute', () => {
+    const steps = buildSteps(
+      {
+        ...unilateralPlan,
+        blocks: [{
+          ...unilateralPlan.blocks[0],
+          items: [{
+            id: 'row',
+            exerciseId: 'single-arm-dumbbell-row',
+            scheme: { kind: 'reps', reps: 10, sets: 2, restSec: 120 },
+          }],
+        }],
+      },
+      BY_ID,
+    );
+    expect(steps[3]).toMatchObject({ kind: 'rest', scope: 'item', durationSec: 60 });
   });
 });

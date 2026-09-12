@@ -1,4 +1,5 @@
 import type { ConfigInput, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
+import { capSetRestSec } from '../../domain/timing';
 
 export interface ProgramRepRange {
   min: number;
@@ -84,11 +85,11 @@ const PRIMARY_DAYS: ProgramDayTemplate[] = [
     estimatedDurationMin: 55,
     focus: 'Horizontal press, overhead press, lateral delts, triceps',
     exercises: [
-      { exerciseId: 'alternating-dumbbell-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 120 },
-      { exerciseId: 'three-sec-pushup-hold', sets: 2, repRange: { min: 8, max: 12 }, startWeightLb: 0, restSec: 90, notes: 'Tempo emphasis' },
-      { exerciseId: 'standing-dumbbell-shoulder-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 105 },
+      { exerciseId: 'alternating-dumbbell-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 60 },
+      { exerciseId: 'three-sec-pushup-hold', sets: 2, repRange: { min: 8, max: 12 }, startWeightLb: 0, restSec: 60, notes: 'Tempo emphasis' },
+      { exerciseId: 'standing-dumbbell-shoulder-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 60 },
       { exerciseId: 'heavy-dumbbell-lateral-raise', sets: 3, repRange: { min: 12, max: 18 }, startWeightLb: 15, restSec: 60 },
-      { exerciseId: 'lying-oh-dumbbell-tricep-extension', sets: 3, repRange: { min: 10, max: 14 }, startWeightLb: 20, restSec: 75 },
+      { exerciseId: 'lying-oh-dumbbell-tricep-extension', sets: 3, repRange: { min: 10, max: 14 }, startWeightLb: 20, restSec: 60 },
     ],
   },
   {
@@ -98,10 +99,10 @@ const PRIMARY_DAYS: ProgramDayTemplate[] = [
     estimatedDurationMin: 55,
     focus: 'Rows, pullovers, rear delt and biceps work',
     exercises: [
-      { exerciseId: 'single-arm-neutral-grip-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 105 },
-      { exerciseId: 'pause-dumbbell-pullover', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 30, restSec: 90 },
+      { exerciseId: 'single-arm-neutral-grip-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 60 },
+      { exerciseId: 'pause-dumbbell-pullover', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 30, restSec: 60 },
       { exerciseId: 'single-arm-bent-arm-raise', sets: 3, repRange: { min: 12, max: 18 }, startWeightLb: 12.5, restSec: 60 },
-      { exerciseId: 'heavy-dumbbell-hammer-curl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 75 },
+      { exerciseId: 'heavy-dumbbell-hammer-curl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 60 },
       { exerciseId: 'dumbbell-curl', sets: 2, repRange: { min: 10, max: 14 }, startWeightLb: 20, restSec: 60 },
     ],
   },
@@ -112,11 +113,11 @@ const PRIMARY_DAYS: ProgramDayTemplate[] = [
     estimatedDurationMin: 58,
     focus: 'Single-leg work, hinge pattern, calves, loaded abs',
     exercises: [
-      { exerciseId: 'reverse-lunge', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 105 },
-      { exerciseId: 'dumbbell-rdl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 120 },
-      { exerciseId: 'goblet-squat', sets: 3, repRange: { min: 10, max: 14 }, startWeightLb: 35, restSec: 90 },
+      { exerciseId: 'reverse-lunge', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 60 },
+      { exerciseId: 'dumbbell-rdl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 60 },
+      { exerciseId: 'goblet-squat', sets: 3, repRange: { min: 10, max: 14 }, startWeightLb: 35, restSec: 60 },
       { exerciseId: 'dumbbell-calf-raise', sets: 3, repRange: { min: 12, max: 20 }, startWeightLb: 25, restSec: 60 },
-      { exerciseId: 'plank-drag-through', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 75 },
+      { exerciseId: 'plank-drag-through', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 60 },
     ],
   },
   {
@@ -126,11 +127,11 @@ const PRIMARY_DAYS: ProgramDayTemplate[] = [
     estimatedDurationMin: 55,
     focus: 'Second chest/shoulder session with extra lateral-delt emphasis',
     exercises: [
-      { exerciseId: 'rotational-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 30, restSec: 105 },
-      { exerciseId: 'single-arm-dumbbell-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 90 },
-      { exerciseId: 'arnold-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 90 },
+      { exerciseId: 'rotational-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 30, restSec: 60 },
+      { exerciseId: 'single-arm-dumbbell-chest-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 60 },
+      { exerciseId: 'arnold-press', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 60 },
       { exerciseId: 'single-arm-lateral-raise', sets: 3, repRange: { min: 12, max: 18 }, startWeightLb: 12.5, restSec: 60 },
-      { exerciseId: 'overhead-tricep-extension', sets: 2, repRange: { min: 10, max: 14 }, startWeightLb: 25, restSec: 75 },
+      { exerciseId: 'overhead-tricep-extension', sets: 2, repRange: { min: 10, max: 14 }, startWeightLb: 25, restSec: 60 },
     ],
   },
   {
@@ -140,11 +141,11 @@ const PRIMARY_DAYS: ProgramDayTemplate[] = [
     estimatedDurationMin: 58,
     focus: 'Back and rear delts, biceps/triceps, progressive abs',
     exercises: [
-      { exerciseId: 'dumbbell-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 105 },
-      { exerciseId: 'split-stance-rdl-rotational-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 90 },
+      { exerciseId: 'dumbbell-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 35, restSec: 60 },
+      { exerciseId: 'split-stance-rdl-rotational-row', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 25, restSec: 60 },
       { exerciseId: 'single-arm-front-raise', sets: 2, repRange: { min: 12, max: 16 }, startWeightLb: 12.5, restSec: 60 },
-      { exerciseId: 'hammer-curl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 22.5, restSec: 75 },
-      { exerciseId: 'dumbbell-skull-crusher', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 75 },
+      { exerciseId: 'hammer-curl', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 22.5, restSec: 60 },
+      { exerciseId: 'dumbbell-skull-crusher', sets: 3, repRange: { min: 8, max: 12 }, startWeightLb: 20, restSec: 60 },
       { exerciseId: 'alternating-db-standing-crunch', sets: 3, repRange: { min: 10, max: 14 }, startWeightLb: 20, restSec: 60 },
     ],
   },
@@ -290,7 +291,7 @@ export function createProgramPlan(params: {
         kind: 'reps',
         reps: target?.repRange.min ?? exercise.repRange.min,
         sets,
-        restSec: exercise.restSec,
+        restSec: capSetRestSec(exercise.restSec),
       },
       programmed: {
         mode: 'hypertrophy',

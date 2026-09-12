@@ -394,6 +394,6 @@ describe('estimateDurationSec', () => {
         },
         EXERCISE_BY_ID,
       ),
-    ).toBe(80);
+    ).toBe(75);
   });
 });

@@ -15,6 +15,7 @@ import type {
   WorkoutPlan,
 } from '../../domain/types';
 import { ALL_MUSCLE_GROUPS, MUSCLE_GROUP_TIER } from '../../domain/types';
+import { capSetRestSec } from '../../domain/timing';
 import { findExercises } from '../../data/exercises';
 import { createRng, type Rng } from '../../lib/rng';
 
@@ -36,7 +37,7 @@ const STYLE_TEMPLATES: Record<Style, StyleTemplate> = {
     exerciseCount: [4, 6],
     rounds: [1, 1],
     isTime: false,
-    withinItemRestSec: 75,
+    withinItemRestSec: 60,
     interItemRestSec: 15,
     interRoundRestSec: 0,
   },
@@ -107,8 +108,8 @@ interface TierScheme {
 }
 
 const TIER_SCHEME: Record<MuscleGroupTier, TierScheme> = {
-  big:   { sets: [3, 4], reps: [6, 10],  restSec: [90, 120] },
-  small: { sets: [2, 3], reps: [8, 12],  restSec: [60, 90] },
+  big:   { sets: [3, 4], reps: [6, 10],  restSec: [60, 60] },
+  small: { sets: [2, 3], reps: [8, 12],  restSec: [60, 60] },
   aux:   { sets: [2, 3], reps: [12, 20], restSec: [30, 60] },
 };
 
@@ -138,17 +139,16 @@ function clamp(n: number, min: number, max: number): number {
 function exerciseDurationSec(
   item: PlanItem,
   ex: Exercise | undefined,
-  blockInterItemRestSec = 0,
 ): number {
   const s = item.scheme;
+  const setRestSec = capSetRestSec(s.restSec);
   const sideMultiplier = ex?.unilateral ? 2 : 1;
-  const regularRestSec = s.restSec > 0 ? s.restSec : blockInterItemRestSec;
-  const sideTransitionRestSec = ex?.unilateral ? Math.round(regularRestSec / 2) * s.sets : 0;
+  const sideTransitionRestSec = ex?.unilateral ? 15 * s.sets : 0;
   if (s.kind === 'time') {
-    return s.workSec * s.sets * sideMultiplier + sideTransitionRestSec + s.restSec * Math.max(0, s.sets - 1);
+    return s.workSec * s.sets * sideMultiplier + sideTransitionRestSec + setRestSec * Math.max(0, s.sets - 1);
   }
   const tempo = ex?.tempoSecPerRep ?? 3;
-  return s.reps * tempo * s.sets * sideMultiplier + sideTransitionRestSec + s.restSec * Math.max(0, s.sets - 1);
+  return s.reps * tempo * s.sets * sideMultiplier + sideTransitionRestSec + setRestSec * Math.max(0, s.sets - 1);
 }
 
 /**
@@ -162,7 +162,7 @@ export function estimateDurationSec(
   for (const block of plan.blocks) {
     let perRound = 0;
     for (const item of block.items) {
-      perRound += exerciseDurationSec(item, byId.get(item.exerciseId), block.interItemRestSec);
+      perRound += exerciseDurationSec(item, byId.get(item.exerciseId));
     }
     perRound += Math.max(0, block.items.length - 1) * block.interItemRestSec;
     let blockSec = perRound * block.rounds;
@@ -225,7 +225,7 @@ function buildScheme(
       kind: 'time',
       workSec: Math.max(15, Math.round(ex.defaultScheme.workSec * diffMul)),
       sets: setsForItem,
-      restSec: setsForItem > 1 ? Math.round(template.withinItemRestSec * goalMod.restMul) : 0,
+      restSec: setsForItem > 1 ? capSetRestSec(Math.round(template.withinItemRestSec * goalMod.restMul)) : 0,
     };
   }
 
@@ -256,7 +256,7 @@ function buildScheme(
     const cappedSets = setCap != null ? Math.min(sets, setCap) : sets;
     const restSec =
       cappedSets > 1
-        ? Math.round(restBand[0] + (restBand[1] - restBand[0]) * 0.5)
+        ? capSetRestSec(Math.round(restBand[0] + (restBand[1] - restBand[0]) * 0.5))
         : 0;
     return { kind: 'reps', reps, sets: cappedSets, restSec };
   }
@@ -265,7 +265,7 @@ function buildScheme(
   let reps = rangePick(rng, goalMod.reps);
   reps = Math.max(3, Math.round(reps * diffMul));
   const restWithin =
-    setsForItem > 1 ? Math.round(template.withinItemRestSec * goalMod.restMul) : 0;
+    setsForItem > 1 ? capSetRestSec(Math.round(template.withinItemRestSec * goalMod.restMul)) : 0;
   return { kind: 'reps', reps, sets: setsForItem, restSec: restWithin };
 }
 

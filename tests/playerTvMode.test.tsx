@@ -139,7 +139,7 @@ describe('TV workout controls', () => {
     press('ArrowRight');
     press('ArrowRight');
     press('Enter');
-    advance(5000);
+    advance(15000);
     expect(screen.getByRole('button', { name: 'Log 8 reps & continue' })).toHaveFocus();
     press('ArrowRight');
     press('Enter');
@@ -147,7 +147,7 @@ describe('TV workout controls', () => {
     expect(screen.getByRole('button', { name: 'Log 10 reps & continue' })).toHaveFocus();
     press('ArrowDown');
     press('Enter');
-    advance(5000);
+    advance(15000);
     expect(screen.getByRole('button', { name: 'Log 9 reps & continue' })).toHaveFocus();
     press('Enter');
     expect(useProgramStore.getState().logs[0].exercises[0].repsCompleted).toEqual([10, 9, null, 9]);
