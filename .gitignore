@@ -23,3 +23,13 @@ tools/llm/**/runs/
 
 # Local verification evidence and scratch files
 work/
+# Native build products and local machine settings
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+android/.idea/
+android/**/*.jks
+android/**/*.keystore
+tools/demos/*.blend[0-9]*
+tools/demos/__pycache__/

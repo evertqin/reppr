@@ -1,6 +1,7 @@
 import type { AnimationRenderer, AnimationRendererProps } from './types';
 import { ANIMATION_ALIASES, SVG_RENDERERS } from './svg/renderers';
 import { StickFigure } from './svg/StickFigure';
+import { DemoVideo } from './DemoVideo';
 import { STAND } from './svg/poses';
 
 const FALLBACK: AnimationRenderer = function FallbackFigure(props) {
@@ -23,6 +24,16 @@ export function getRenderer(key: string): AnimationRenderer {
 }
 
 export function ExerciseAnimation(props: AnimationRendererProps) {
+  if (props.demo) {
+    return <DemoVideo key={props.demo.video.sha256} entry={props.demo} label={props.ariaLabel}
+      paused={props.paused} fallback={<div className="exercise-instructions">
+        {props.exercise?.instructions.join(' ')}
+      </div>} />;
+  }
+  return <ExerciseFallback {...props} />;
+}
+
+function ExerciseFallback(props: AnimationRendererProps) {
   const exercise = props.exercise;
   // Shared keys include floor presses, extensions and raises with unrelated poses.
   if (exercise?.instructions.length && exercise.equipment.length === 1 && exercise.equipment.includes('dumbbells') &&

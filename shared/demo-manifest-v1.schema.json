@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "REPPR exercise demos v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._-]{1,80}$"
+    },
+    "entries": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "exerciseId",
+          "variant",
+          "equipment",
+          "side",
+          "width",
+          "height",
+          "durationMs",
+          "frames",
+          "video",
+          "poster"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "variant": {
+            "enum": [
+              "single",
+              "each"
+            ]
+          },
+          "equipment": {
+            "const": "dumbbells"
+          },
+          "side": {
+            "enum": [
+              "both",
+              "left",
+              "right"
+            ]
+          },
+          "width": {
+            "enum": [
+              540,
+              720
+            ]
+          },
+          "height": {
+            "enum": [
+              540,
+              720
+            ]
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "video": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^videos/[a-f0-9]{64}\\.mp4$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1572864
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "poster": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^thumbnails/[a-f0-9]{64}\\.png$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1572864
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

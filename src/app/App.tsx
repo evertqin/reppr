@@ -6,6 +6,7 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { MyProgramPage } from '../features/program/MyProgramPage';
+import { ProgramEditor } from '../features/program/ProgramEditor';
 import { Layout } from './Layout';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -22,6 +23,8 @@ export function App() {
               </ErrorBoundary>
             }
           />
+          <Route path="program/editor" element={<ErrorBoundary><ProgramEditor /></ErrorBoundary>} />
+          <Route path="program/import" element={<ErrorBoundary><ProgramEditor /></ErrorBoundary>} />
           <Route
             path="quick"
             element={

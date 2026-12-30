@@ -617,3 +617,9 @@ button.big {
 .arm-summary > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: .5rem; border-top: 1px solid var(--border); }
 .tv-mode .arm-summary, .tv-mode .program-today, .tv-mode summary { font-size: 1.25rem; }
 .tv-mode summary { padding: 1rem; }
+
+.demo-media { width: min(100%, 40vh, 440px); }
+.demo-media :is(img, video) { width: 100%; aspect-ratio: 1; border-radius: var(--radius); }
+.rest-preview-demo .demo-media { width: 100%; }
+.rest-preview-demo:has(.demo-media) { display: flex; }
+.rest-preview:has(.demo-media) .rest-preview-copy { grid-column: auto; }

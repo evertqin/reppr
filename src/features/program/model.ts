@@ -66,6 +66,7 @@ export interface ProgramExerciseLog {
 }
 
 export interface ProgramSessionLog {
+  edition?: string;
   id: string;
   programId: string;
   completedAt: string;

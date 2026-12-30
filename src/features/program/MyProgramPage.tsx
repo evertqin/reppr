@@ -15,6 +15,8 @@ import {
   normalizeLoggedReps,
   resolveExerciseTarget,
 } from './model';
+import { useEditions } from './editionStore';
+import { materialize, key, starter } from './programExchange';
 import { ARM_FOCUS, armSession } from './armFocus';
 import { useProgramStore } from './store';
 import { useSettingsStore } from '../settings/store';
@@ -41,7 +43,10 @@ export function MyProgramPage() {
     logs,
   } = useProgramStore();
   const arm = activeProgramId === ARM_FOCUS.id;
-  const program = arm ? ARM_FOCUS : HYPERTROPHY_PROGRAM;
+  const {versions,active}=useEditions();
+  const edition=versions.find(v=>key(v)===active);
+  const armDefinition=useMemo(()=>edition?materialize(edition):ARM_FOCUS,[edition]);
+  const program = arm ? armDefinition : HYPERTROPHY_PROGRAM;
   const tvNavigation = useTvNavigation(tvMode, activeProgramId);
   const upsertPlan = usePlansStore((state) => state.upsertPlan);
 
@@ -66,7 +71,7 @@ export function MyProgramPage() {
       </button>
     </div>
   );
-  const session = arm ? armSession(armLogs.length, armLogs, armSettings, byId) : null;
+  const session = arm ? armSession(armLogs.length, armLogs, armSettings, byId, armDefinition) : null;
   if (arm && !session) {
     const reps = armLogs.flatMap((l) => l.exercises.flatMap((e) => e.repsCompleted));
     return (
@@ -128,6 +133,7 @@ export function MyProgramPage() {
   if (!session) plan.estimatedDurationSec = estimateDurationSec(plan, byId);
 
   const onStartWorkout = () => {
+    if (arm && plan.programSession) plan.programSession.edition = key(edition??starter);
     upsertPlan(plan);
     navigate(`/play/${plan.id}`);
   };
@@ -179,6 +185,7 @@ export function MyProgramPage() {
         </p>
       </section>
 
+      {arm && <div className="row"><button onClick={()=>navigate('/program/editor')}>Edit program</button><button onClick={()=>navigate('/program/editor?preview=1')}>Preview day</button></div>}
       {switchProgram}
       {arm ? (
         <section>

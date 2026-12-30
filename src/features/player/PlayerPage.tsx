@@ -4,6 +4,8 @@ import { usePlansStore } from '../history/store';
 import { useSettingsStore } from '../settings/store';
 import { buildLibrary } from '../../data/exercises';
 import { activeUserEnrichments } from '../../storage/enrichments';
+import { useSessionDemos } from '../../animation/DemoVideo';
+import { demoUrl, resolveDemo, type DemoEntry } from '../../animation/resolveDemo';
 import { ExerciseAnimation } from '../../animation/registry';
 import { playBeep, primeAudio } from '../../audio/beeps';
 import { createSpeaker } from '../../audio/speech';
@@ -67,7 +69,11 @@ function repLogLabel(values: Array<number | null>): string {
 export function RestExercisePreview({
   exercise,
   step,
+  demo,
+  paused,
 }: {
+  demo?: DemoEntry;
+  paused?: boolean;
   exercise: Exercise;
   step: Extract<Step, { kind: 'work' }>;
 }) {
@@ -85,6 +91,8 @@ export function RestExercisePreview({
       </div>
       <div className="rest-preview-demo">
         <ExerciseAnimation
+          demo={demo}
+          paused={paused}
           animationKey={exercise.animationKey}
           exercise={exercise}
           side={step.side}
@@ -124,6 +132,7 @@ export function PlayerPage() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
   const plan = usePlansStore((s) => s.plans.find((p) => p.id === planId));
+  const manifest = useSessionDemos(plan?.id);
   const appendSession = usePlansStore((s) => s.appendSession);
   const appendProgramLog = useProgramStore((s) => s.appendLog);
   const arm = plan?.programSession?.programId === ARM_FOCUS_ID;
@@ -313,6 +322,7 @@ export function PlayerPage() {
         const programLog: ProgramSessionLog = {
           id: `${plan.programSession.programId}:${Date.now()}`,
           programId: plan.programSession.programId,
+          edition: plan.programSession.edition,
           completedAt: new Date().toISOString(),
           week: plan.programSession.week,
           sessionNumber: plan.programSession.sessionNumber,
@@ -420,6 +430,7 @@ export function PlayerPage() {
   const nextEx = nextWork ? byId.get(nextWork.exerciseId) : null;
   const nextExerciseName = nextEx && nextWork ? exerciseDisplayName(nextEx, nextWork) : null;
 
+  const nextDemo = resolveDemo(manifest, nextEx ?? undefined, nextWork?.side, previewStep?.loadUnit);
   const stepDurationSec = step?.durationSec ?? 0;
   const remainSec = Math.max(0, stepDurationSec - state.elapsedMs / 1000);
   const isWork = step?.kind === 'work';
@@ -527,6 +538,8 @@ export function PlayerPage() {
         </div>
       </header>
 
+      {isWork && nextDemo && state.status === 'work' &&
+        <link rel="preload" as="image" href={demoUrl(nextDemo.poster.path)} />}
       <div className="player-stage">
         {state.status === 'idle' && (
           <div className="player-center">
@@ -557,6 +570,8 @@ export function PlayerPage() {
             <div className="player-work">
               <div className="player-anim">
                 <ExerciseAnimation
+                  demo={resolveDemo(manifest, ex, step.side, step.loadUnit)}
+                  paused={state.status === 'paused'}
                   animationKey={ex.animationKey}
                   exercise={ex}
                   side={step.side}
@@ -694,7 +709,10 @@ export function PlayerPage() {
                 </div>
               )}
             </div>
-            {nextEx && previewStep && <RestExercisePreview exercise={nextEx} step={previewStep} />}
+            {nextEx && previewStep && (
+              <RestExercisePreview exercise={nextEx} step={previewStep}
+                demo={nextDemo} paused={state.status === 'paused'} />
+            )}
           </div>
         )}
         {state.status === 'finished' && (

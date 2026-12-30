@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "programId": "arm-focus-12w-v1",
+  "revision": 1,
+  "name": "12-Week Arm Focus",
+  "progression": "double-progression-v1",
+  "recovery": "week-11-deload",
+  "days": [
+    {
+      "id": "arm-day-1",
+      "label": "Day 1 · Monday · Chest, shoulders & triceps",
+      "exercises": [
+        {
+          "exerciseId": "single-arm-dumbbell-chest-press",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 25,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "standing-dumbbell-shoulder-press",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "pullover-to-press",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 15,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "heavy-dumbbell-lateral-raise",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "each",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "overhead-tricep-extension",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "single",
+          "restSec": 90
+        }
+      ]
+    },
+    {
+      "id": "arm-day-2",
+      "label": "Day 2 · Tuesday · Back & biceps",
+      "exercises": [
+        {
+          "exerciseId": "single-arm-neutral-grip-row",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 30,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "dumbbell-row",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 25,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "pause-dumbbell-pullover",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "single-arm-bent-arm-raise",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "single",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "dumbbell-curl",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 25,
+          "loadUnit": "each",
+          "restSec": 90
+        }
+      ]
+    },
+    {
+      "id": "arm-day-3",
+      "label": "Day 3 · Wednesday · Legs & core",
+      "exercises": [
+        {
+          "exerciseId": "goblet-squat",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 30,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "reverse-lunge",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 15,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "dumbbell-rdl",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 25,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "heavy-dumbbell-calf-raise",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 20,
+          "loadUnit": "each",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "plank-drag-through",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "single",
+          "restSec": 90
+        }
+      ]
+    },
+    {
+      "id": "arm-day-4",
+      "label": "Day 4 · Thursday · Arms & shoulders",
+      "exercises": [
+        {
+          "exerciseId": "standing-dumbbell-shoulder-press",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "each",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "single-arm-hammer-curl",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "single",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "single-arm-oh-tricep-extension",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 10,
+          "loadUnit": "single",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "heavy-dumbbell-lateral-raise",
+          "variant": "standard",
+          "side": "both",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "each",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "single-arm-front-raise",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 3,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "single",
+          "restSec": 90
+        }
+      ]
+    },
+    {
+      "id": "arm-day-5",
+      "label": "Day 5 · Saturday · Upper body",
+      "exercises": [
+        {
+          "exerciseId": "single-arm-dumbbell-chest-press",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 25,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "single-arm-neutral-grip-row",
+          "variant": "standard",
+          "side": "right-left",
+          "sets": 4,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 30,
+          "loadUnit": "single",
+          "restSec": 120
+        },
+        {
+          "exerciseId": "heavy-dumbbell-lateral-raise",
+          "variant": "standard",
+          "side": "both",
+          "sets": 4,
+          "min": 12,
+          "max": 16,
+          "startWeightLb": 10,
+          "loadUnit": "each",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "heavy-dumbbell-hammer-curl",
+          "variant": "standard",
+          "side": "both",
+          "sets": 2,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 20,
+          "loadUnit": "each",
+          "restSec": 90
+        },
+        {
+          "exerciseId": "dumbbell-skull-crusher",
+          "variant": "standard",
+          "side": "both",
+          "sets": 2,
+          "min": 8,
+          "max": 12,
+          "startWeightLb": 15,
+          "loadUnit": "each",
+          "restSec": 90
+        }
+      ]
+    }
+  ]
+}

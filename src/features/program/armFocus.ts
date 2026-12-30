@@ -168,10 +168,11 @@ export function armSession(
   logs: ProgramSessionLog[],
   settings: ArmSettings,
   byId: ReadonlyMap<string, Exercise>,
+  definition: ProgramDefinition = ARM_FOCUS,
 ) {
   if (cursor >= ARM_FOCUS.weeks * ARM_FOCUS.primaryDaysPerWeek) return null;
   const week = Math.floor(cursor / 5) + 1;
-  const base = getScheduledPrimaryDay(ARM_FOCUS, cursor);
+  const base = getScheduledPrimaryDay(definition, cursor);
   const volume = Math.min(settings.volume, week === 1 || week === 12 ? 8 : week < 7 ? 10 : 12);
   const exerciseTargets: Record<string, ExerciseProgressTarget> = {};
   const exercises = base.exercises.map((template) => {
@@ -191,7 +192,7 @@ export function armSession(
   const selectedDay = { ...base, exercises };
   const build = () => {
     const plan = createProgramPlan({
-      program: { ...ARM_FOCUS, weightStepLb: settings.weightStepLb },
+      program: { ...definition, weightStepLb: settings.weightStepLb },
       week,
       day: selectedDay,
       sessionNumber: cursor + 1,

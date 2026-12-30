@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "version": "2666fa5ef4c726b4",
+  "entries": [
+    {
+      "exerciseId": "heavy-dumbbell-lateral-raise",
+      "variant": "each",
+      "equipment": "dumbbells",
+      "side": "both",
+      "durationMs": 4000,
+      "frames": 120,
+      "width": 720,
+      "height": 720,
+      "video": {
+        "bytes": 214614,
+        "sha256": "9052521bfaa79a5206dd6b5d367be268ffd0e902c4fa28e3dc67c3680873062f",
+        "path": "videos/9052521bfaa79a5206dd6b5d367be268ffd0e902c4fa28e3dc67c3680873062f.mp4"
+      },
+      "poster": {
+        "bytes": 355694,
+        "sha256": "627c50131532e992749d4c6355b50bbebbc302328c946bb742d56f87e1a658d9",
+        "path": "thumbnails/627c50131532e992749d4c6355b50bbebbc302328c946bb742d56f87e1a658d9.png"
+      }
+    },
+    {
+      "exerciseId": "overhead-tricep-extension",
+      "variant": "single",
+      "equipment": "dumbbells",
+      "side": "both",
+      "durationMs": 3000,
+      "frames": 90,
+      "width": 720,
+      "height": 720,
+      "video": {
+        "bytes": 106453,
+        "sha256": "ed8458dc18795f39a44627cd60590e04c0cf4ad7277afffcdfa3b24b10925b1d",
+        "path": "videos/ed8458dc18795f39a44627cd60590e04c0cf4ad7277afffcdfa3b24b10925b1d.mp4"
+      },
+      "poster": {
+        "bytes": 341010,
+        "sha256": "f237f8034e51fd8668cfe51ca8d7bf136a53e9a9c65b2cd75b8fa4fc6dc66854",
+        "path": "thumbnails/f237f8034e51fd8668cfe51ca8d7bf136a53e9a9c65b2cd75b8fa4fc6dc66854.png"
+      }
+    },
+    {
+      "exerciseId": "dumbbell-curl",
+      "variant": "each",
+      "equipment": "dumbbells",
+      "side": "both",
+      "durationMs": 3000,
+      "frames": 90,
+      "width": 720,
+      "height": 720,
+      "video": {
+        "bytes": 165426,
+        "sha256": "17b0e362f71e3ae88c44bd21b9cbf151fb2dc91769c573e24183701e86b512eb",
+        "path": "videos/17b0e362f71e3ae88c44bd21b9cbf151fb2dc91769c573e24183701e86b512eb.mp4"
+      },
+      "poster": {
+        "bytes": 357970,
+        "sha256": "7bacb5e9b35df2bdbb688ff5b4f7160e3c551cb7f8b5460bb88ff5f9c2c26e81",
+        "path": "thumbnails/7bacb5e9b35df2bdbb688ff5b4f7160e3c551cb7f8b5460bb88ff5f9c2c26e81.png"
+      }
+    }
+  ]
+}

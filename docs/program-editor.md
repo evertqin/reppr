@@ -1,0 +1,12 @@
+# Arm Focus program editor and transfer (v1)
+In **My Program**, choose **12-Week Arm Focus**. **Start workout** still starts the current session in one press. **Edit program** works on a copy; tap **Save new revision** to use it for future starts. Cancel discards the draft. In the editor, **Saved programs** can activate the bundled starter or any earlier revision. Workout snapshots and new session logs retain the source revision; existing logs are not rewritten. Training history and the five-day cursor remain on the player and do not reset when switching revisions.
+
+Choose a scheduled day, change its position, exercises, sets, rep ranges, prescribed starting weight, load convention or rests. Day order is the lifting schedule; five training days, progression/deload rules and rest-day guidance remain fixed in version 1. Preview estimates use the Week 1 program and standard 5 lb increments; actual workout prescriptions also incorporate local settings, progression history, and the one-hour set trim. When TV mode is on, Up/Down travels through editor fields, Left/Right changes numbers or selects alternatives, and OK activates controls.
+
+Save first, then **Copy transfer link** or **Export template JSON**. Only the named template and prescribed starting weights are shared. Don't include private information in the name. The compact code stays in the URL fragment (not the HTTP request); share it only with intended recipients. The receiving REPPR installation must already be cached for offline use. The receiver previews before activation. Identical or conflicting ID/revision pairs are rejected, not overwritten. Oversized links require JSON instead. Browsers without file picking or link entry can edit locally. In **Private progress and measurements** you can export private actuals, cursor, settings and measurements separately. No account, synchronization or shared browser storage.
+
+To validate and stage a **local** exported definition for the future Android handoff:
+```powershell
+.\node_modules\.bin\vite-node.cmd tools/stage-program.ts -- C:\path\to\reppr-program.json
+```
+This writes a new file under `work/program-staging/REPPR/programs/<programId>-r<revision>.json` without overwriting another one; it does not contact the share or install anything. Native import/activation at session boundaries is separate work, not delivered by the web editor. The stable contract is `shared/program-v1.schema.json`; `shared/fixtures/arm-focus-v1.json` is checked against the React starter.

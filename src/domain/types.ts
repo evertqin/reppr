@@ -90,6 +90,7 @@ export interface ProgrammedItemMeta {
 }
 
 export interface ProgramSessionRef {
+  edition?: string;
   programId: string;
   week: number;
   sessionNumber: number;

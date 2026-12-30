@@ -1,3 +1,4 @@
+import { MoveControls } from './MoveControls';
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePlansStore } from '../history/store';
@@ -179,22 +180,7 @@ export function PreviewPage() {
                   </div>
                   {!isProgramPlan && (
                     <div className="row">
-                      <button
-                        type="button"
-                        aria-label="Move up"
-                        disabled={idx === 0}
-                        onClick={() => moveItem(block.id, item.id, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Move down"
-                        disabled={idx === block.items.length - 1}
-                        onClick={() => moveItem(block.id, item.id, 1)}
-                      >
-                        ↓
-                      </button>
+                      <MoveControls index={idx} count={block.items.length} onMove={delta=>moveItem(block.id,item.id,delta)} compact />
                       <button type="button" onClick={() => swapItem(block.id, item.id)}>
                         Swap
                       </button>

@@ -4,6 +4,8 @@ import type { Exercise } from '../domain/types';
 export type AnimationSide = 'right' | 'left';
 
 export interface AnimationRendererProps {
+  demo?: import('./resolveDemo').DemoEntry;
+  paused?: boolean;
   animationKey: string;
   exercise?: Exercise;
   side?: AnimationSide;
