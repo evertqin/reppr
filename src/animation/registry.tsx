@@ -23,6 +23,15 @@ export function getRenderer(key: string): AnimationRenderer {
 }
 
 export function ExerciseAnimation(props: AnimationRendererProps) {
+  const exercise = props.exercise;
+  // Shared keys include floor presses, extensions and raises with unrelated poses.
+  if (exercise?.instructions.length && exercise.equipment.length === 1 && exercise.equipment.includes('dumbbells') &&
+      !['dumbbell-curl', 'dumbbell-press', 'standing-dumbbell-shoulder-press',
+        'goblet-squat', 'reverse-lunge'].includes(exercise.id)) {
+    return <div className="exercise-instructions" aria-label={props.ariaLabel}>
+      {exercise.instructions.join(' ')}
+    </div>;
+  }
   const Renderer = getRenderer(props.animationKey);
   return <Renderer {...props} />;
 }

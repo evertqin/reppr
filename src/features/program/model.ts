@@ -1,5 +1,5 @@
 import type { ConfigInput, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
-import { capSetRestSec } from '../../domain/timing';
+import { ARM_FOCUS_ID, capSetRestSec } from '../../domain/timing';
 
 export interface ProgramRepRange {
   min: number;
@@ -13,6 +13,8 @@ export interface ProgramExerciseTemplate {
   startWeightLb: number;
   restSec: number;
   notes?: string;
+  loadUnit?: 'each' | 'single';
+  direct?: 'biceps' | 'triceps';
 }
 
 export interface ProgramDayTemplate {
@@ -44,12 +46,20 @@ export interface ProgramDefinition {
   days: ProgramDayTemplate[];
 }
 
+export interface SetActual {
+  weightLb: number;
+  loadUnit: 'each' | 'single';
+  repsLeft?: number;
+  clean: boolean;
+}
+
 export interface ProgramExerciseLog {
   exerciseId: string;
   targetWeightLb: number;
   repRange: ProgramRepRange;
   setsTarget: number;
   unilateral: boolean;
+  actuals?: Array<SetActual | null>;
   repsCompleted: Array<number | null>;
   skippedSetIndexes: number[];
   recommendation: string;
@@ -70,6 +80,7 @@ export interface ProgramSessionLog {
 }
 
 export interface ExerciseProgressTarget {
+  previousPerformance?: string;
   targetWeightLb: number;
   repRange: ProgramRepRange;
   previousReps: number[];
@@ -278,6 +289,7 @@ export function createProgramPlan(params: {
   configTemplate?: ConfigInput;
 }): WorkoutPlan {
   const { program, day, week, sessionNumber, exerciseTargets, configTemplate } = params;
+  const armFocus = program.id === ARM_FOCUS_ID;
   const createdAt = new Date().toISOString();
   const planId = `program:${program.id}:w${week}:s${sessionNumber}:${day.id}:${Date.now()}`;
   const items: PlanItem[] = day.exercises.map((exercise, idx) => {
@@ -289,12 +301,15 @@ export function createProgramPlan(params: {
       notes: exercise.notes,
       scheme: {
         kind: 'reps',
-        reps: target?.repRange.min ?? exercise.repRange.min,
+        reps: armFocus
+          ? (target?.repRange ?? exercise.repRange).max
+          : target?.repRange.min ?? exercise.repRange.min,
         sets,
-        restSec: capSetRestSec(exercise.restSec),
+        restSec: capSetRestSec(exercise.restSec, program.id),
       },
       programmed: {
         mode: 'hypertrophy',
+        ...(armFocus && { loadUnit: exercise.loadUnit, weightStepLb: program.weightStepLb }),
         programId: program.id,
         week,
         dayId: day.id,
@@ -327,7 +342,7 @@ export function createProgramPlan(params: {
         kind: 'main',
         label: day.label,
         rounds: 1,
-        interItemRestSec: 20,
+        interItemRestSec: armFocus ? Math.max(150, ...day.exercises.map((e) => e.restSec)) : 20,
         interRoundRestSec: 0,
         items,
       },

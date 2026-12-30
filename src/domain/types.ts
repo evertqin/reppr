@@ -80,6 +80,8 @@ export interface ProgrammedItemMeta {
   week: number;
   dayId: string;
   dayLabel: string;
+  loadUnit?: 'each' | 'single';
+  weightStepLb?: number;
   prescribedWeightLb: number;
   repRange: { min: number; max: number };
   previousReps: number[];

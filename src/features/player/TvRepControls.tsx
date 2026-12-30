@@ -1,13 +1,30 @@
 import { useState } from 'react';
+import type { SetActual } from '../program/model';
 
 interface TvRepControlsProps {
   initialReps: number;
   disabled: boolean;
-  onComplete: (reps: number | null) => void;
+  initialLoad?: SetActual;
+  stepLb?: number;
+  onComplete: (reps: number | null, actual?: SetActual) => void;
 }
 
-export function TvRepControls({ initialReps, disabled, onComplete }: TvRepControlsProps) {
+export function TvRepControls({
+  initialReps,
+  disabled,
+  onComplete,
+  initialLoad,
+  stepLb = 5,
+}: TvRepControlsProps) {
   const [reps, setReps] = useState(initialReps);
+  const [actual, setActual] = useState(initialLoad);
+  const changeLoad = (delta: number) => {
+    if (actual)
+      setActual({
+        ...actual,
+        weightLb: Math.max(stepLb, Math.min(50, actual.weightLb + delta * stepLb)),
+      });
+  };
   const adjust = (delta: number) => setReps((value) => Math.max(0, value + delta));
 
   return (
@@ -18,10 +35,43 @@ export function TvRepControls({ initialReps, disabled, onComplete }: TvRepContro
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           event.stopPropagation();
-          if (!disabled) adjust(event.key === 'ArrowRight' ? 1 : -1);
+          const delta = event.key === 'ArrowRight' ? 1 : -1;
+          if (!disabled) {
+            if ((event.target as HTMLElement).closest('[data-load]')) changeLoad(delta);
+            else adjust(delta);
+          }
         }
       }}
     >
+      {actual && (
+        <div className="row arm-load" data-load>
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label="Decrease load"
+            onClick={() => changeLoad(-1)}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              setActual({ ...actual, loadUnit: actual.loadUnit === 'each' ? 'single' : 'each' })
+            }
+          >
+            {actual.weightLb} lb {actual.loadUnit === 'single' ? 'single' : 'each'}
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label="Increase load"
+            onClick={() => changeLoad(1)}
+          >
+            +
+          </button>
+        </div>
+      )}
       <div className="tv-rep-counter">
         <button
           type="button"
@@ -53,7 +103,7 @@ export function TvRepControls({ initialReps, disabled, onComplete }: TvRepContro
         className="primary tv-log-button"
         data-tv-primary
         disabled={disabled}
-        onClick={() => onComplete(reps)}
+        onClick={() => onComplete(reps, actual)}
       >
         Log {reps} reps &amp; continue
       </button>
@@ -65,6 +115,30 @@ export function TvRepControls({ initialReps, disabled, onComplete }: TvRepContro
       >
         Skip set
       </button>
+      {actual && (
+        <div className="row arm-effort">
+          <button
+            type="button"
+            disabled={disabled}
+            aria-pressed={!actual.clean}
+            onClick={() => setActual({ ...actual, clean: !actual.clean })}
+          >
+            {actual.clean ? 'Clean reps' : 'Form broke'}
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              setActual({
+                ...actual,
+                repsLeft: actual.repsLeft === 4 ? undefined : (actual.repsLeft ?? -1) + 1,
+              })
+            }
+          >
+            Reps left · {actual.repsLeft === 4 ? '4+' : (actual.repsLeft ?? 'Optional')}
+          </button>
+        </div>
+      )}
       <p className="muted tv-remote-hint">← → Adjust reps · ↑ ↓ Choose action · OK Confirm</p>
     </div>
   );

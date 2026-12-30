@@ -21,7 +21,9 @@ import {
   type WorkSide,
 } from './machine';
 import type { Exercise } from '../../domain/types';
-import type { ProgramExerciseLog, ProgramSessionLog } from '../program/model';
+import { ARM_FOCUS, armTarget } from '../program/armFocus';
+import { ARM_FOCUS_ID } from '../../domain/timing';
+import type { ProgramExerciseLog, ProgramSessionLog, SetActual } from '../program/model';
 
 function sideLabel(side: WorkSide | undefined): string | null {
   if (!side) return null;
@@ -39,8 +41,9 @@ function exerciseDisplayName(exercise: Exercise, step: Extract<Step, { kind: 'wo
 }
 
 function fmtTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.max(0, Math.round(sec % 60));
+  const rounded = Math.max(0, Math.round(sec));
+  const m = Math.floor(rounded / 60);
+  const s = rounded % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
@@ -51,9 +54,9 @@ function stepSummary(step: Extract<Step, { kind: 'work' }> | null): string | nul
   return `${step.durationSec ?? 0} seconds`;
 }
 
-function weightLabel(weightLb: number | undefined): string {
+function weightLabel(weightLb: number | undefined, unit = 'each'): string {
   if (!weightLb || weightLb <= 0) return 'Bodyweight';
-  return `${weightLb} lb each`;
+  return `${weightLb} lb ${unit}`;
 }
 
 function repLogLabel(values: Array<number | null>): string {
@@ -77,6 +80,7 @@ export function RestExercisePreview({
       <div className="rest-preview-header">
         <span className="muted">Next up</span>
         <strong>{displayName}</strong>
+        {step.loadUnit && <strong>{weightLabel(step.prescribedWeightLb, step.loadUnit)}</strong>}
         {summary && <span className="muted">{summary}</span>}
       </div>
       <div className="rest-preview-demo">
@@ -122,7 +126,10 @@ export function PlayerPage() {
   const plan = usePlansStore((s) => s.plans.find((p) => p.id === planId));
   const appendSession = usePlansStore((s) => s.appendSession);
   const appendProgramLog = useProgramStore((s) => s.appendLog);
-  const advancePrimarySession = useProgramStore((s) => s.advancePrimarySession);
+  const arm = plan?.programSession?.programId === ARM_FOCUS_ID;
+  const armLogs = useProgramStore(s => s.armLogs);
+  const armSettings = useProgramStore(s => s.armSettings);
+  const [actuals, setActuals] = useState<Record<number, SetActual | undefined>>({});
 
   const lib = useMemo(() => buildLibrary(activeUserEnrichments()), []);
   const byId = useMemo(() => new Map(lib.map((e) => [e.id, e])), [lib]);
@@ -131,6 +138,7 @@ export function PlayerPage() {
   const [state, dispatch] = useReducer(reducer, steps, initialState);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [repLogByStep, setRepLogByStep] = useState<Record<number, number | null>>({});
+  const loggedCount = Object.values(repLogByStep).filter(r => r != null).length;
   const tvMode = useSettingsStore((s) => s.tvMode);
   const setTvMode = useSettingsStore((s) => s.setTvMode);
   const tvNavigation = useTvNavigation(tvMode, `${planId}:${state.status}:${state.stepIndex}`);
@@ -232,6 +240,7 @@ export function PlayerPage() {
   useEffect(() => {
     dispatch({ type: 'setSteps', steps });
     setRepLogByStep({});
+    setActuals({});
   }, [steps]);
 
   useTicker(
@@ -245,6 +254,10 @@ export function PlayerPage() {
   useEffect(() => {
     if (state.done && plan && startedAt != null) {
       const dur = Math.round((performance.now() - startedAt) / 1000);
+      if (arm && !loggedCount) {
+        setStartedAt(null);
+        return;
+      }
       appendSession({
         id: `${plan.id}:${Date.now()}`,
         planId: plan.id,
@@ -290,6 +303,7 @@ export function PlayerPage() {
                   (stepItem): stepItem is Extract<Step, { kind: 'work' }> =>
                     stepItem.kind === 'work' && stepItem.side != null,
                 ),
+              ...(arm && {actuals: stepIndexes.map(idx => repLogByStep[idx] == null ? null : actuals[idx] ?? null)}),
               repsCompleted,
               skippedSetIndexes,
               recommendation: firstStep?.recommendation ?? item.programmed.recommendation ?? '',
@@ -310,16 +324,14 @@ export function PlayerPage() {
           exercises: exerciseLogs,
         };
         appendProgramLog(programLog);
-        if (!plan.programSession.optionalDay) {
-          advancePrimarySession();
-        }
       }
       setStartedAt(null);
     }
-  }, [state.done, plan, startedAt, appendSession, state.steps, repLogByStep, appendProgramLog, advancePrimarySession]);
+  }, [state.done, plan, startedAt, loggedCount, appendSession, state.steps, repLogByStep, appendProgramLog, arm, actuals]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (arm && e.target instanceof HTMLElement && e.target.closest('.tv-rep-controls') && e.key !== 'Escape') return;
       if (tvMode || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (
         e.target instanceof HTMLElement &&
@@ -335,23 +347,27 @@ export function PlayerPage() {
           else if (state.status === 'work' || state.status === 'rest') send({ type: 'pause' });
           break;
         case 'ArrowRight':
-          send({ type: 'skipForward' });
+          if (!arm || state.status === 'rest') send({ type: 'skipForward' });
           break;
         case 'ArrowLeft':
-          send({ type: 'skipBack' });
+          if (!arm) send({ type: 'skipBack' });
           break;
         case 'r':
         case 'R':
-          send({ type: 'completeWork' });
+          if (!arm) send({ type: 'completeWork' });
           break;
         case 'Escape':
-          if (window.confirm('Abort the workout?')) dispatch({ type: 'abort' });
+          if (window.confirm('Abort the workout?')) {
+            setStartedAt(null);
+            if (plan?.programSession) navigate('/');
+            else dispatch({ type: 'abort' });
+          }
           break;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state.status, tvMode]);
+  }, [state.status, tvMode, arm, navigate, plan]);
 
   // Time-based progress across the whole plan. Sum of all step durations,
   // counting completed steps fully and the current step by its elapsed time.
@@ -393,6 +409,14 @@ export function PlayerPage() {
   const nextWork = state.steps
     .slice(state.stepIndex + 1)
     .find((s): s is Extract<Step, { kind: 'work' }> => s.kind === 'work');
+  // A calibration change carries through the remaining sets and their rest previews.
+  const nextLoad = arm && nextWork && state.steps.slice(0, state.stepIndex)
+    .reduce<SetActual | undefined>((last, s, i) =>
+      s.kind === 'work' && s.itemIndex === nextWork.itemIndex && repLogByStep[i] != null
+        ? actuals[i] : last, undefined);
+  const previewStep = nextWork && nextLoad
+    ? { ...nextWork, prescribedWeightLb: nextLoad.weightLb, loadUnit: nextLoad.loadUnit }
+    : nextWork;
   const nextEx = nextWork ? byId.get(nextWork.exerciseId) : null;
   const nextExerciseName = nextEx && nextWork ? exerciseDisplayName(nextEx, nextWork) : null;
 
@@ -407,6 +431,9 @@ export function PlayerPage() {
   const animLoop = isWork;
   const repProgress = undefined;
   const animLoopMs = ex ? Math.max(400, Math.round(ex.tempoSecPerRep * 1000)) : undefined;
+  const summaryDay = arm && state.done && loggedCount && plan.programSession &&
+    armLogs[0]?.sessionNumber === plan.programSession.sessionNumber && plan.programSession.week < 12
+    ? ARM_FOCUS.days.find(d => d.id === plan.programSession?.dayId) : null;
   const homePath = plan.programSession ? '/' : '/quick';
   const isProgramRepStep = !!(step?.kind === 'work' && step.reps != null && step.repRange);
   const repChoices =
@@ -435,6 +462,8 @@ export function PlayerPage() {
           .map(({ idx }) => idx)
       : [];
   const currentItemLoggedReps = currentItemRepIndexes.map((idx) => repLogByStep[idx] ?? null);
+  const lastLoad = currentItemRepIndexes.filter(i => i <= state.stepIndex && repLogByStep[i] != null)
+    .map(i => actuals[i]).pop();
   const currentSetLoggedValue = repLogByStep[state.stepIndex];
   const previousSetReps = currentItemRepIndexes
     .filter((idx) => {
@@ -454,8 +483,8 @@ export function PlayerPage() {
         <div className="muted">{step.setIndex ?? 1} / {step.totalSets ?? 1}</div>
       </div>
       <div>
-        <strong>Load</strong>
-        <div className="muted">{weightLabel(step.prescribedWeightLb)}</div>
+        <strong>{arm ? 'Planned load' : 'Load'}</strong>
+        <div className="muted">{weightLabel(step.prescribedWeightLb, step.loadUnit)}</div>
       </div>
       <div>
         <strong>Target</strong>
@@ -470,7 +499,7 @@ export function PlayerPage() {
         <div className="muted">{repLogLabel(currentItemLoggedReps)}</div>
       </div>
       <div>
-        <strong>Next</strong>
+        <strong>{arm ? 'Goal' : 'Next'}</strong>
         <div className="muted">{step.nextSessionTarget ?? 'Beat previous total'}</div>
       </div>
     </div>
@@ -538,8 +567,14 @@ export function PlayerPage() {
                   scale={1}
                 />
                 <h2 aria-live="polite">{currentExerciseName}</h2>
-                {tvMode && isProgramRepStep ? (
-                  <p className="muted">{ex.cues[0]}</p>
+                {(tvMode || arm) && isProgramRepStep ? (
+                  <>
+                    <p className="muted">{ex.cues[0]}</p>
+                    {arm && <>
+                      <p>{step.recommendation}</p>
+                      <p>↑ then ← → Adjust load · OK on weight switches single / each</p>
+                    </>}
+                  </>
                 ) : step.reps != null ? (
                   <>
                     <div className="big-counter" aria-live="polite">{step.reps} reps</div>
@@ -606,15 +641,19 @@ export function PlayerPage() {
                   <div className="big-timer">{fmtTime(remainSec)}</div>
                 )}
               </div>
-              {tvMode && isProgramRepStep ? (
+              {(tvMode || arm) && isProgramRepStep ? (
                 <section className="program-step-panel tv-set-panel" aria-label="Log this set">
                   {programDetails}
                   <TvRepControls
+                    initialLoad={arm ? {weightLb: lastLoad?.weightLb ?? step.prescribedWeightLb ?? 5,
+                      loadUnit: lastLoad?.loadUnit ?? step.loadUnit ?? 'each', clean: true} : undefined}
+                    stepLb={block?.items[step.itemIndex].programmed?.weightStepLb}
                     key={state.stepIndex}
                     initialReps={currentSetLoggedValue ?? previousSetReps ?? step.reps ?? 0}
                     disabled={state.status !== 'work'}
-                    onComplete={(reps) => {
+                    onComplete={(reps, actual) => {
                       if (state.status !== 'work') return;
+                      if (arm) setActuals(prev => ({...prev, [state.stepIndex]: actual}));
                       setRepLogByStep((prev) => ({ ...prev, [state.stepIndex]: reps }));
                       dispatch({ type: 'completeWork' });
                     }}
@@ -655,13 +694,27 @@ export function PlayerPage() {
                 </div>
               )}
             </div>
-            {nextEx && nextWork && <RestExercisePreview exercise={nextEx} step={nextWork} />}
+            {nextEx && previewStep && <RestExercisePreview exercise={nextEx} step={previewStep} />}
           </div>
         )}
         {state.status === 'finished' && (
           <div className="player-center">
-            <h2>Workout complete</h2>
-            <p className="muted">Nice work.</p>
+            <h2>{arm && !loggedCount ? 'Workout skipped' : 'Workout complete'}</h2>
+            {arm ? <p>{loggedCount > 0
+              ? `${plan.name} · ${loggedCount} entries logged`
+              : 'All sets skipped. Your scheduled day is still available.'}</p>
+              : <p className="muted">Nice work.</p>}
+            {summaryDay && <section className="arm-summary">
+              <h3>Next targets</h3>
+              {summaryDay.exercises.map(e => {
+                const history = armLogs.flatMap(l => l.exercises.filter(x => x.exerciseId === e.exerciseId));
+                const target = armTarget(e, history, armSettings.weightStepLb);
+                return <div key={e.exerciseId}>
+                  <span>{byId.get(e.exerciseId)?.name}</span>
+                  <strong>{target.nextSessionTarget}</strong>
+                </div>;
+              })}
+            </section>}
             <div className="row">
               <button type="button" data-tv-primary onClick={() => navigate(homePath)}>
                 Home
@@ -680,7 +733,7 @@ export function PlayerPage() {
 
       {state.status !== 'idle' && state.status !== 'finished' && (
         <footer className="player-controls">
-          {!tvMode && (
+          {!tvMode && !arm && (
             <button
               type="button"
               aria-label="Skip back"
@@ -708,11 +761,11 @@ export function PlayerPage() {
               Pause
             </button>
           )}
-          {(!tvMode || !isProgramRepStep || isRest) && (
+          {((!tvMode && !arm) || !isProgramRepStep || isRest) && (
             <button
               type="button"
               aria-label={tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : 'Skip forward'}
-              disabled={tvMode && state.status !== 'work' && state.status !== 'rest'}
+              disabled={(tvMode || arm) && state.status !== 'work' && state.status !== 'rest'}
               onClick={() => dispatch({ type: 'skipForward' })}
             >
               {tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : '⏭'}

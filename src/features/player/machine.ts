@@ -23,6 +23,7 @@ export interface WorkStep {
   durationSec?: number;
   setIndex?: number;
   totalSets?: number;
+  loadUnit?: 'each' | 'single';
   prescribedWeightLb?: number;
   previousReps?: number[];
   nextSessionTarget?: string;
@@ -106,7 +107,7 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 });
               }
             });
-            const itemRestSec = capSetRestSec(scheme.restSec);
+            const itemRestSec = capSetRestSec(scheme.restSec, item.programmed?.programId);
             if (setIndex < scheme.sets - 1 && itemRestSec > 0) {
               steps.push({
                 kind: 'rest',
@@ -133,6 +134,7 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 durationSec: ex ? ex.tempoSecPerRep * scheme.reps : scheme.reps * 3,
                 setIndex: setIndex + 1,
                 totalSets: scheme.sets,
+                loadUnit: item.programmed?.loadUnit,
                 prescribedWeightLb: item.programmed?.prescribedWeightLb,
                 previousReps: item.programmed?.previousReps,
                 nextSessionTarget: item.programmed?.nextSessionTarget,
@@ -149,7 +151,7 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 });
               }
             });
-            const itemRestSec = capSetRestSec(scheme.restSec);
+            const itemRestSec = capSetRestSec(scheme.restSec, item.programmed?.programId);
             if (setIndex < scheme.sets - 1 && itemRestSec > 0) {
               steps.push({
                 kind: 'rest',

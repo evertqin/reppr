@@ -1,15 +1,20 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { ARM_FOCUS_ID } from '../../domain/timing';
+import { defaults, type ArmSettings } from './armFocus';
 import type { ProgramSessionLog } from './model';
 
 interface ProgramStoreState {
   activeProgramId: string;
+  armLogs: ProgramSessionLog[];
+  armSettings: ArmSettings;
+  configureArm: (changes: Partial<ArmSettings>) => void;
+  selectProgram: (id: string) => void;
   sessionCursor: number;
   selectedDayId: string | null;
   logs: ProgramSessionLog[];
   selectDay: (dayId: string | null) => void;
   appendLog: (log: ProgramSessionLog) => void;
-  advancePrimarySession: () => void;
   resetProgram: () => void;
 }
 
@@ -22,16 +27,43 @@ export const useProgramStore = create<ProgramStoreState>()(
       sessionCursor: 0,
       selectedDayId: null,
       logs: [],
+      armLogs: [],
+      armSettings: defaults,
+      configureArm: (changes) =>
+        set((state) => ({ armSettings: { ...state.armSettings, ...changes } })),
+      selectProgram: (activeProgramId) => set({ activeProgramId }),
       selectDay: (dayId) => set({ selectedDayId: dayId }),
-      appendLog: (log) => set((state) => ({ logs: [log, ...state.logs] })),
-      advancePrimarySession: () =>
-        set((state) => ({
-          sessionCursor: state.sessionCursor + 1,
-          selectedDayId: null,
-        })),
+      appendLog: (log) =>
+        set((state) => {
+          // Arm logs contain one entry per completed lifting day. Their count is the cursor.
+          if (log.programId === ARM_FOCUS_ID) {
+            if (
+              log.optionalDay ||
+              log.sessionNumber !== state.armLogs.length + 1 ||
+              log.sessionNumber > 60 ||
+              log.exercises.every((e) => e.repsCompleted.every((r) => r == null))
+            )
+              return state;
+            return { armLogs: [log, ...state.armLogs] };
+          }
+          if (
+            log.programId !== DEFAULT_PROGRAM_ID ||
+            (!log.optionalDay && log.sessionNumber !== state.sessionCursor + 1)
+          )
+            return state;
+          return {
+            logs: [log, ...state.logs],
+            ...(!log.optionalDay && {
+              sessionCursor: state.sessionCursor + 1,
+              selectedDayId: null,
+            }),
+          };
+        }),
       resetProgram: () =>
         set({
           activeProgramId: DEFAULT_PROGRAM_ID,
+          armLogs: [],
+          armSettings: defaults,
           sessionCursor: 0,
           selectedDayId: null,
           logs: [],

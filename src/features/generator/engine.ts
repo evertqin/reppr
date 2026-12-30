@@ -141,7 +141,7 @@ function exerciseDurationSec(
   ex: Exercise | undefined,
 ): number {
   const s = item.scheme;
-  const setRestSec = capSetRestSec(s.restSec);
+  const setRestSec = capSetRestSec(s.restSec, item.programmed?.programId);
   const sideMultiplier = ex?.unilateral ? 2 : 1;
   const sideTransitionRestSec = ex?.unilateral ? 15 * s.sets : 0;
   if (s.kind === 'time') {
