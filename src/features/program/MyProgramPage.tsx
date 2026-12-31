@@ -11,6 +11,7 @@ import {
   HYPERTROPHY_PROGRAM,
   type ProgramSessionLog,
   buildProgramExerciseLookup,
+  fmtActual,
   createProgramPlan,
   ensureProgramExercisesExist,
   getProgramDay,
@@ -21,6 +22,8 @@ import {
 import { useEditions } from './editionStore';
 import { materialize, key, starter } from './programExchange';
 import { ARM_FOCUS, armSession } from './armFocus';
+import { CHEST_ARMS_ID } from '../../domain/timing';
+import { chestArmsSession, exerciseIds as chestExerciseIds, holdFor, type PairMove } from './chestArms';
 import { useProgramStore } from './store';
 import { useSettingsStore } from '../settings/store';
 import { useTvNavigation } from '../player/useTvNavigation';
@@ -29,6 +32,12 @@ function fmtWeight(weightLb: number): string {
   if (weightLb <= 0) return 'Bodyweight';
   return `${weightLb} lb each`;
 }
+
+const PROGRAM_CHOICES = [
+  { id: HYPERTROPHY_PROGRAM.id, name: HYPERTROPHY_PROGRAM.name },
+  { id: ARM_FOCUS.id, name: ARM_FOCUS.name },
+  { id: CHEST_ARMS_ID, name: '12-Week Chest & Arms' },
+];
 
 export function MyProgramPage() {
   const navigate = useNavigate();
@@ -41,6 +50,9 @@ export function MyProgramPage() {
     armLogs,
     armSettings,
     configureArm,
+    chestLogs,
+    chestFinish,
+    setChestFinish,
     sessionCursor,
     selectedDayId,
     selectDay,
@@ -67,14 +79,130 @@ export function MyProgramPage() {
   const switchProgram = (
     <div className="row">
       <span>Switch program</span>
-      <button
-        type="button"
-        onClick={() => selectProgram(arm ? HYPERTROPHY_PROGRAM.id : ARM_FOCUS.id)}
-      >
-        {arm ? HYPERTROPHY_PROGRAM.name : ARM_FOCUS.name}
-      </button>
+      {PROGRAM_CHOICES.filter((choice) => choice.id !== activeProgramId).map((choice) => (
+        <button key={choice.id} type="button" onClick={() => selectProgram(choice.id)}>
+          {choice.name}
+        </button>
+      ))}
     </div>
   );
+  if (activeProgramId === CHEST_ARMS_ID) {
+    const chest = chestArmsSession(chestLogs.length, chestLogs, byId, { finish: chestFinish });
+    const shell = tvMode ? 'card tv-mode' : 'card';
+    if (!chest) {
+      return (
+        <div className={shell} {...tvNavigation}>
+          <h1>12-Week Chest &amp; Arms complete</h1>
+          <p>{chestLogs.length} workouts saved. Compare chest and arm measurements with your logs.</p>
+          {switchProgram}
+          <ArmHistory logs={chestLogs} byId={byId} />
+        </div>
+      );
+    }
+    const { plan: chestPlan, day, week, phase, targets } = chest;
+    const missingChestIds = chestExerciseIds().filter((id) => !byId.has(id));
+    if (!manual)
+      chestPlan.estimatedDurationSec =
+        8 + guidedSets(chestPlan, byId).reduce((sum, s) => sum + (s.elapsedTarget + s.rest) / 1000, 0);
+    const start = () => {
+      upsertPlan(chestPlan);
+      if (!manual) primeAudio();
+      navigate(`/play/${chestPlan.id}`, { state: { guided: !manual, practice: false } });
+    };
+    const loadText = (move: PairMove) => {
+      if (move.holdSec) return `${holdFor(move, week)} s hold${byId.get(move.exerciseId)?.unilateral ? ' each side' : ''}`;
+      const t = targets[move.exerciseId];
+      const range = `${t.repRange.min}-${t.repRange.max}${byId.get(move.exerciseId)?.unilateral ? '/side' : ''}`;
+      if (t.band) return `${t.band.replace('-', ' ')} band × ${range}`;
+      if (move.load === 'bodyweight') return `Bodyweight × ${range}`;
+      return `${t.targetWeightLb} lb ${(t.loadUnit ?? move.loadUnit) === 'single' ? 'single' : 'each'} × ${range}`;
+    };
+    return (
+      <div className={shell} {...tvNavigation}>
+        <header className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <h1 style={{ marginBottom: 6 }}>My Program</h1>
+            <div className="muted" style={{ fontSize: '1rem' }}>12-Week Chest &amp; Arms</div>
+            <div className="muted">Week {week} of 12 · Session {chestLogs.length + 1} of 48</div>
+          </div>
+          <div className="row">
+            <button type="button" autoFocus={!tvMode} aria-pressed={tvMode} onClick={() => setTvMode(!tvMode)}>
+              TV mode: {tvMode ? 'On' : 'Off'}
+            </button>
+            <button type="button" className="primary" data-tv-primary onClick={start}>
+              Start workout
+            </button>
+          </div>
+        </header>
+        {missingChestIds.length > 0 && (
+          <p role="alert" style={{ color: 'var(--danger)' }}>
+            Missing exercise IDs in library: {missingChestIds.join(', ')}
+          </p>
+        )}
+        <section className="program-today">
+          <h2 style={{ marginBottom: 4 }}>Week {week} · {day.label}</h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Estimated time · ~{Math.round(chestPlan.estimatedDurationSec / 60)} min · {day.focus}
+          </p>
+        </section>
+        {switchProgram}
+        <div className="row">
+          <button onClick={() => useSettingsStore.setState({ manualLogging: !manual })}>
+            Mode · {manual ? 'Manual logging' : 'Follow along'}
+          </button>
+          <button type="button" aria-pressed={chestFinish} onClick={() => setChestFinish(!chestFinish)}>
+            Easy 4-min finish · {chestFinish ? 'On' : 'Off'}
+          </button>
+        </div>
+        <section>
+          <h3>{phase.label} · {phase.effort}</h3>
+          <p>{phase.note}</p>
+          <p className="muted">
+            Alternate each pair: A1, 20 s switch, A2, then rest and repeat. Change the dumbbell setting only
+            between pairs. Extend a rest if reps or form slip. Wed and Fri: easy cycling or rest. Sun: off.
+          </p>
+        </section>
+        <section>
+          <h3 style={{ marginBottom: 10 }}>Session Overview</h3>
+          <ul className="plan-list">
+            {day.pairs.map((pair, pairIndex) => {
+              const block = chestPlan.blocks.find((b) => b.id === `pair-${pair.id}`);
+              return (
+                <li key={pair.id} className="plan-item">
+                  <div className="plan-thumb" aria-hidden="true">{pair.id}</div>
+                  <div className="plan-meta">
+                    <div className="plan-name">
+                      Pair {pair.id} · {block?.rounds ?? 0} rounds · rest {pair.roundRestSec} s
+                      {pairIndex < day.pairs.length - 1 ? ' · 45 s change after' : ''}
+                    </div>
+                    {pair.moves.map((move, i) => {
+                      const t = targets[move.exerciseId];
+                      return (
+                        <div key={move.exerciseId}>
+                          <div>
+                            {pair.id}{i + 1} · {byId.get(move.exerciseId)?.name ?? move.exerciseId} · {loadText(move)}
+                          </div>
+                          {t && <div className="muted">Last time: {t.previousPerformance ?? 'No previous data'} · {t.recommendation}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted">
+            Warm-up 4 min · {chestFinish ? 'easy finish 4 min · ' : ''}cool-down 3 min. Loads are starting
+            guesses until you log clean sets; bands progress one level at a time.
+          </p>
+        </section>
+        <footer style={{ marginTop: 16 }}>
+          <button type="button" className="primary" onClick={start}>Start workout</button>
+        </footer>
+        <ArmHistory logs={chestLogs} byId={byId} />
+      </div>
+    );
+  }
   const session = arm ? armSession(armLogs.length, armLogs, armSettings, byId, armDefinition) : null;
   if (arm && !session) {
     const reps = armLogs.flatMap((l) => l.exercises.flatMap((e) => e.repsCompleted));
@@ -385,9 +513,7 @@ function ArmHistory({
                   if (log.guided === 'unconfirmed' && !e.skippedSetIndexes.includes(i)) {
                     return `${e.guidedTargets?.[i]} planned · unconfirmed`;
                   }
-                  return a
-                    ? `${rep} × ${a.weightLb} lb ${a.loadUnit}${a.clean ? '' : ' (form break)'}${a.repsLeft == null ? '' : ' · ' + a.repsLeft + ' left'}`
-                    : 'Skipped';
+                  return a ? fmtActual(rep, a) : 'Skipped';
                 })
                 .join(' / ')}
             </p>

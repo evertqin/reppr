@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BAND_LEVELS } from '../../domain/types';
 import type { SetActual } from '../program/model';
 
 interface TvRepControlsProps {
@@ -18,12 +19,18 @@ export function TvRepControls({
 }: TvRepControlsProps) {
   const [reps, setReps] = useState(initialReps);
   const [actual, setActual] = useState(initialLoad);
+  const bodyweight = !!actual && !actual.band && actual.weightLb <= 0;
   const changeLoad = (delta: number) => {
-    if (actual)
-      setActual({
-        ...actual,
-        weightLb: Math.max(stepLb, Math.min(50, actual.weightLb + delta * stepLb)),
-      });
+    if (!actual || bodyweight) return;
+    if (actual.band) {
+      const i = BAND_LEVELS.indexOf(actual.band) + delta;
+      setActual({ ...actual, band: BAND_LEVELS[Math.max(0, Math.min(BAND_LEVELS.length - 1, i))] });
+      return;
+    }
+    setActual({
+      ...actual,
+      weightLb: Math.max(stepLb, Math.min(50, actual.weightLb + delta * stepLb)),
+    });
   };
   const adjust = (delta: number) => setReps((value) => Math.max(0, value + delta));
 
@@ -43,7 +50,7 @@ export function TvRepControls({
         }
       }}
     >
-      {actual && (
+      {actual && !bodyweight && (
         <div className="row arm-load" data-load>
           <button
             type="button"
@@ -55,12 +62,14 @@ export function TvRepControls({
           </button>
           <button
             type="button"
-            disabled={disabled}
+            disabled={disabled || !!actual.band}
             onClick={() =>
               setActual({ ...actual, loadUnit: actual.loadUnit === 'each' ? 'single' : 'each' })
             }
           >
-            {actual.weightLb} lb {actual.loadUnit === 'single' ? 'single' : 'each'}
+            {actual.band
+              ? `${actual.band.replace('-', ' ')} band`
+              : `${actual.weightLb} lb ${actual.loadUnit === 'single' ? 'single' : 'each'}`}
           </button>
           <button
             type="button"

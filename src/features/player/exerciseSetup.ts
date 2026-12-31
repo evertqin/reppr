@@ -1,5 +1,5 @@
 import { defaultVariant } from '../../animation/resolveDemo';
-import type { Equipment, Exercise } from '../../domain/types';
+import type { BandLevel, Equipment, Exercise } from '../../domain/types';
 import type { WorkStep } from './machine';
 
 const equipmentNames: Record<Equipment, string> = {
@@ -15,7 +15,9 @@ export function setupLoadLabel(
   exercise: Pick<Exercise, 'id' | 'equipment'>,
   weightLb?: number,
   unit?: 'each' | 'single',
+  band?: BandLevel,
 ): string {
+  if (band) return `${band.replace('-', ' ')} band`;
   if (weightLb == null) return exercise.equipment.every((e) => e === 'none') ? 'Bodyweight' : 'Choose load';
   if (weightLb <= 0) return 'Bodyweight';
   if (!exercise.equipment.includes('dumbbells') && !unit) return `${weightLb} lb`;

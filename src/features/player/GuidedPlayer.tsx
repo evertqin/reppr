@@ -6,7 +6,8 @@ import { resolveDemo } from '../../animation/resolveDemo';
 import { playBeep } from '../../audio/beeps';
 import { createSpeaker } from '../../audio/speech';
 import { buildLibrary } from '../../data/exercises';
-import type { WorkoutPlan } from '../../domain/types';
+import { BAND_LEVELS, type WorkoutPlan } from '../../domain/types';
+import { fmtActual } from '../program/model';
 import { activeUserEnrichments } from '../../storage/enrichments';
 import { usePlansStore } from '../history/store';
 import { useProgramStore } from '../program/store';
@@ -33,7 +34,10 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
   const speaker = useMemo(createSpeaker, []);
   const id = 'guided:' + plan.id;
   const saved = useProgramStore(
-    (s) => s.armLogs.find((l) => l.id === id) ?? s.logs.find((l) => l.id === id),
+    (s) =>
+      s.armLogs.find((l) => l.id === id) ??
+      s.chestLogs.find((l) => l.id === id) ??
+      s.logs.find((l) => l.id === id),
   );
   const canSpeak = !saved || done;
   const active = !paused && !done && !saved;
@@ -63,7 +67,7 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
     if (history.sessions.some((s) => s.id === log.id)) return;
     store.appendLog(log);
     const current = useProgramStore.getState();
-    if (current.armLogs[0]?.id === id || current.logs[0]?.id === id) {
+    if (current.armLogs[0]?.id === id || current.chestLogs[0]?.id === id || current.logs[0]?.id === id) {
       history.appendSession({
         id,
         planId: plan.id,
@@ -82,14 +86,17 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
   const elapsed = phase === 'work' ? set.elapsedTarget - remaining : 0;
   const rep = Math.floor(elapsed / set.tempo) + 1;
   const name = exercise.name + (set.side ? ' · ' + set.side + ' side' : '');
-  const load = set.prescribedWeightLb
-    ? set.prescribedWeightLb + ' lb ' + (set.loadUnit === 'single' ? 'single' : 'per hand')
-    : 'Bodyweight';
+  const load = set.band
+    ? set.band.replace('-', ' ') + ' band'
+    : set.prescribedWeightLb
+      ? set.prescribedWeightLb + ' lb ' + (set.loadUnit === 'single' ? 'single' : 'per hand')
+      : 'Bodyweight';
+  const target = set.timed ? `${set.tempo / 1000} seconds` : `${set.reps} reps`;
   const cue = done
     ? 'Workout complete'
     : phase === 'work'
       ? 'Begin'
-      : `Next, ${name}, ${set.reps} reps, ${load}`;
+      : `Next, ${name}, ${target}, ${load}`;
   useEffect(() => {
     if (!paused && settings.ttsEnabled && canSpeak)
       speaker.speak(cue, {
@@ -120,46 +127,65 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
       });
       setDraft(undefined);
     };
+    const logged = sets.flatMap((s, i) => (s.repRange ? [i] : []));
     if (draft) {
-      const row = draft[index];
-      const item = sets[index];
+      const at = logged[index] ?? 0;
+      const row = draft[at];
+      const item = sets[at];
       const step = plan.blocks[item.blockIndex].items[item.itemIndex].programmed?.weightStepLb ?? 5;
       const change = (patch: Partial<ReviewRow>) =>
-        setDraft(draft.map((old, i) => (i === index ? { ...old, ...patch } : old)));
+        setDraft(draft.map((old, i) => (i === at ? { ...old, ...patch } : old)));
+      const bodyweight = !row.band && item.loadUnit == null && !item.prescribedWeightLb;
       return (
         <div className={cls} {...nav}>
           <strong>
-            Review · {index + 1} of {sets.length}
+            Review · {index + 1} of {logged.length}
           </strong>
           <h2>
             {library.get(item.exerciseId)?.name} · Set {item.setIndex} {item.side}
           </h2>
           <p>
-            {row.reps == null ? 'Skipped' : row.reps + ' reps'} · {row.weightLb} lb {row.loadUnit} ·{' '}
+            {row.reps == null ? 'Skipped' : row.reps + ' reps'} ·{' '}
+            {row.band ? row.band.replace('-', ' ') + ' band' : bodyweight ? 'Bodyweight' : `${row.weightLb} lb ${row.loadUnit}`} ·{' '}
             {row.clean ? 'Clean' : 'Form break'}
           </p>
           <div className="row">
-            <button onClick={() => setIndex((index + sets.length - 1) % sets.length)}>
+            <button onClick={() => setIndex((index + logged.length - 1) % logged.length)}>
               Previous
             </button>
-            <button data-tv-primary onClick={() => setIndex((index + 1) % sets.length)}>
+            <button data-tv-primary onClick={() => setIndex((index + 1) % logged.length)}>
               Next set
             </button>
             <button onClick={() => change({ reps: Math.max(0, (row.reps ?? item.reps) - 1) })}>
               − rep
             </button>
             <button onClick={() => change({ reps: (row.reps ?? item.reps) + 1 })}>+ rep</button>
-            <button onClick={() => change({ weightLb: Math.max(0, row.weightLb - step) })}>
-              − {step} lb
-            </button>
-            <button onClick={() => change({ weightLb: Math.min(50, row.weightLb + step) })}>
-              + {step} lb
-            </button>
-            <button
-              onClick={() => change({ loadUnit: row.loadUnit === 'each' ? 'single' : 'each' })}
-            >
-              Change unit
-            </button>
+            {row.band ? (
+              <>
+                <button onClick={() => change({ band: BAND_LEVELS[Math.max(0, BAND_LEVELS.indexOf(row.band!) - 1)] })}>
+                  Lighter band
+                </button>
+                <button onClick={() => change({ band: BAND_LEVELS[Math.min(BAND_LEVELS.length - 1, BAND_LEVELS.indexOf(row.band!) + 1)] })}>
+                  Heavier band
+                </button>
+              </>
+            ) : (
+              !bodyweight && (
+                <>
+                  <button onClick={() => change({ weightLb: Math.max(0, row.weightLb - step) })}>
+                    − {step} lb
+                  </button>
+                  <button onClick={() => change({ weightLb: Math.min(50, row.weightLb + step) })}>
+                    + {step} lb
+                  </button>
+                  <button
+                    onClick={() => change({ loadUnit: row.loadUnit === 'each' ? 'single' : 'each' })}
+                  >
+                    Change unit
+                  </button>
+                </>
+              )
+            )}
             <button onClick={() => change({ reps: row.reps == null ? item.reps : null })}>
               {row.reps == null ? 'Restore' : 'Skip set'}
             </button>
@@ -214,18 +240,21 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
           <p key={e.exerciseId}>
             {library.get(e.exerciseId)?.name} ·{' '}
             {e.repsCompleted
-              .map((r, i) =>
-                e.skippedSetIndexes.includes(i)
-                  ? 'Skipped'
-                  : r == null
-                    ? e.guidedTargets?.[i] + ' planned at ' + e.targetWeightLb + ' lb ' + e.guidedUnit
-                    : r +
-                      ' × ' +
-                      e.actuals?.[i]?.weightLb +
-                      ' lb ' +
-                      e.actuals?.[i]?.loadUnit +
-                      (e.actuals?.[i]?.clean ? '' : ' (form break)'),
-              )
+              .map((r, i) => {
+                const a = e.actuals?.[i];
+                if (e.skippedSetIndexes.includes(i)) return 'Skipped';
+                if (r == null || !a)
+                  return (
+                    e.guidedTargets?.[i] +
+                    ' planned at ' +
+                    (e.guidedBand
+                      ? e.guidedBand.replace('-', ' ') + ' band'
+                      : e.targetWeightLb > 0
+                        ? e.targetWeightLb + ' lb ' + e.guidedUnit
+                        : 'bodyweight')
+                  );
+                return fmtActual(r, a);
+              })
               .join(' / ')}
           </p>
         ))}
@@ -266,10 +295,10 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
         <div>
           <h2>{name}</h2>
           <strong>
-            {load} · {set.reps} reps
+            {load} · {target}
           </strong>
           <div className="guide-count">
-            {phase === 'work'
+            {phase === 'work' && !set.timed
               ? `Rep ${rep} of ${set.reps}`
               : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
           </div>
@@ -289,7 +318,7 @@ export function GuidedPlayer({ plan, practice }: { plan: WorkoutPlan; practice: 
             />
           </div>
           <p>
-            {set.tempo / 1000} seconds per rep · {exercise.cues.join(' ')}
+            {set.timed ? 'Hold steady' : `${set.tempo / 1000} seconds per rep`} · {exercise.cues.join(' ')}
           </p>
         </div>
       </div>

@@ -4,6 +4,8 @@ import { buildSteps, type WorkStep } from './machine';
 
 export interface GuidedSet extends WorkStep {
   reps: number;
+  /** Timed holds and warm-up moves follow the clock instead of a rep count. */
+  timed: boolean;
   tempo: number;
   rest: number;
   elapsedTarget: number;
@@ -13,15 +15,19 @@ export function guidedSets(plan: WorkoutPlan, library: ReadonlyMap<string, Exerc
   const steps = buildSteps(plan, library);
   return steps.flatMap((step, i) => {
     if (step.kind !== 'work') return [];
-    const reps = step.repRange?.min ?? step.reps ?? 1;
-    const tempo = (library.get(step.exerciseId)?.tempoSecPerRep ?? 3) * 1000;
+    const timed = step.reps == null && step.durationSec != null;
+    const reps = timed ? 0 : (step.repRange?.min ?? step.reps ?? 1);
+    const tempo = timed
+      ? step.durationSec! * 1000
+      : (library.get(step.exerciseId)?.tempoSecPerRep ?? 3) * 1000;
     const next = steps[i + 1];
     return [
       {
         ...step,
         reps,
+        timed,
         tempo,
-        elapsedTarget: reps * tempo,
+        elapsedTarget: timed ? tempo : reps * tempo,
         rest: next?.kind === 'rest' ? next.durationSec * 1000 : 0,
       },
     ];
@@ -101,6 +107,7 @@ export function targets(clock: GuidedClock): ReviewRow[] {
     reps: clock.skipped.includes(i) ? null : s.reps,
     weightLb: s.prescribedWeightLb ?? 0,
     loadUnit: s.loadUnit ?? 'each',
+    ...(s.band && { band: s.band }),
     clean: true,
   }));
 }
@@ -114,6 +121,8 @@ export function guidedLog(
   const meta = plan.programSession!;
   const groups = new Map<string, number[]>();
   clock.sets.forEach((s, i) => {
+    // Warm-up, cool-down and timed holds are guidance only; log programmed sets.
+    if (!s.repRange) return;
     const key = s.blockIndex + '/' + s.itemIndex;
     const list = groups.get(key) ?? [];
     list.push(i);
@@ -132,6 +141,7 @@ export function guidedLog(
       unilateral: !!s.side,
       guidedTargets: indices.map((i) => clock.sets[i].reps),
       guidedUnit: s.loadUnit,
+      ...(s.band && { guidedBand: s.band }),
       repsCompleted: indices.map((i) => review?.[i].reps ?? null),
       skippedSetIndexes,
       recommendation: s.recommendation ?? '',
@@ -139,7 +149,12 @@ export function guidedLog(
         const row = review?.[i];
         return row?.reps == null
           ? null
-          : { weightLb: row.weightLb, loadUnit: row.loadUnit, clean: row.clean };
+          : {
+              weightLb: row.weightLb,
+              loadUnit: row.loadUnit,
+              ...(row.band && { band: row.band }),
+              clean: row.clean,
+            };
       }),
     };
   });

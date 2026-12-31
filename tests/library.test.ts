@@ -42,6 +42,7 @@ describe('seed library integrity', () => {
       'offset-hold-march',
       'reverse-lunge',
       'reverse-lunge-double-curl',
+      'side-plank',
       'single-arm-bent-arm-raise',
       'single-arm-dumbbell-chest-press',
       'single-arm-dumbbell-row',
@@ -51,6 +52,7 @@ describe('seed library integrity', () => {
       'single-arm-neutral-grip-row',
       'single-arm-oh-tricep-extension',
       'single-db-row',
+      'single-leg-calf-raise',
       'split-stance-rdl-rotational-row',
       'unilateral-dumbbell-shoulder-press-variations',
     ]);

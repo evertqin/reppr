@@ -74,6 +74,9 @@ export type Scheme =
   | { kind: 'reps'; reps: number; sets: number; restSec: number }
   | { kind: 'time'; workSec: number; sets: number; restSec: number };
 
+export type BandLevel = 'light' | 'medium' | 'heavy' | 'extra-heavy';
+export const BAND_LEVELS: BandLevel[] = ['light', 'medium', 'heavy', 'extra-heavy'];
+
 export interface ProgrammedItemMeta {
   mode: 'hypertrophy';
   programId: string;
@@ -82,6 +85,8 @@ export interface ProgrammedItemMeta {
   dayLabel: string;
   loadUnit?: 'each' | 'single';
   weightStepLb?: number;
+  /** Band tension for band exercises; never converted to pounds. */
+  band?: BandLevel;
   prescribedWeightLb: number;
   repRange: { min: number; max: number };
   previousReps: number[];
@@ -134,6 +139,10 @@ export interface PlanBlock {
   items: PlanItem[];
   interItemRestSec: number;
   interRoundRestSec: number;
+  /** Rest before the next block, e.g. time to change dumbbell settings. Defaults to 10 s. */
+  restAfterSec?: number;
+  /** Alternating pair: each round is one set of every item, numbered by round. */
+  paired?: boolean;
 }
 
 export interface ConfigInput {

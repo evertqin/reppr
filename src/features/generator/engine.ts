@@ -169,7 +169,7 @@ export function estimateDurationSec(
     blockSec += Math.max(0, block.rounds - 1) * block.interRoundRestSec;
     total += blockSec;
   }
-  total += Math.max(0, plan.blocks.length - 1) * 10;
+  total += plan.blocks.slice(0, -1).reduce((sum, block) => sum + (block.restAfterSec ?? 10), 0);
   return Math.round(total);
 }
 

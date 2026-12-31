@@ -1,4 +1,4 @@
-import type { ConfigInput, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
+import type { BandLevel, ConfigInput, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
 import { ARM_FOCUS_ID, HYPERTROPHY_ID, MAX_SET_REST_SEC, capSetRestSec } from '../../domain/timing';
 
 export interface ProgramRepRange {
@@ -49,6 +49,7 @@ export interface ProgramDefinition {
 export interface SetActual {
   weightLb: number;
   loadUnit: 'each' | 'single';
+  band?: BandLevel;
   repsLeft?: number;
   clean: boolean;
 }
@@ -56,6 +57,7 @@ export interface SetActual {
 export interface ProgramExerciseLog {
   guidedTargets?: number[];
   guidedUnit?: 'single' | 'each';
+  guidedBand?: BandLevel;
   exerciseId: string;
   targetWeightLb: number;
   repRange: ProgramRepRange;
@@ -86,6 +88,8 @@ export interface ProgramSessionLog {
 export interface ExerciseProgressTarget {
   previousPerformance?: string;
   targetWeightLb: number;
+  loadUnit?: 'each' | 'single';
+  band?: BandLevel;
   repRange: ProgramRepRange;
   previousReps: number[];
   recommendation: string;
@@ -406,4 +410,13 @@ export function ensureProgramExercisesExist(
     }
   }
   return [...missing];
+}
+
+export function fmtActual(rep: number | null | undefined, a: SetActual): string {
+  const load = a.band
+    ? `${a.band.replace('-', ' ')} band`
+    : a.weightLb > 0
+      ? `${a.weightLb} lb ${a.loadUnit}`
+      : 'bodyweight';
+  return `${rep} × ${load}${a.clean ? '' : ' (form break)'}${a.repsLeft == null ? '' : ' · ' + a.repsLeft + ' left'}`;
 }

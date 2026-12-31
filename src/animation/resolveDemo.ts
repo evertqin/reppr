@@ -23,7 +23,7 @@ const single = new Set(['offset-hold-march','goblet-squat','overhead-tricep-exte
   'plank-drag-through','alternating-db-standing-crunch','single-arm-neutral-grip-row',
   'single-arm-front-raise','single-arm-lateral-raise','single-arm-bent-arm-raise',
   'single-arm-dumbbell-chest-press','single-arm-hammer-curl','single-arm-oh-tricep-extension',
-  'split-stance-rdl-rotational-row']);
+  'split-stance-rdl-rotational-row','dumbbell-hip-thrust']);
 
 export function defaultVariant(exerciseId:string) {
   return single.has(exerciseId) ? 'single' : 'each';

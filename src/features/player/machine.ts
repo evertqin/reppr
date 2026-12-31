@@ -1,4 +1,4 @@
-import type { Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
+import type { BandLevel, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
 import { capSetRestSec, exerciseTransitionRestSec } from '../../domain/timing';
 
 export type WorkSide = 'right' | 'left';
@@ -25,6 +25,7 @@ export interface WorkStep {
   totalSets?: number;
   loadUnit?: 'each' | 'single';
   prescribedWeightLb?: number;
+  band?: BandLevel;
   previousReps?: number[];
   nextSessionTarget?: string;
   recommendation?: string;
@@ -80,6 +81,10 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
       block.items.forEach((item: PlanItem, itemIndex) => {
         const ex = byId.get(item.exerciseId);
         const transitionRestSec = sideRestSec(ex);
+        // Paired program blocks repeat one set per round; number sets by round.
+        const perRound = !!block.paired && block.rounds > 1 && item.scheme.sets === 1;
+        const setNumber = (setIndex: number) => (perRound ? r : setIndex + 1);
+        const setTotal = perRound ? block.rounds : item.scheme.sets;
         if (item.scheme.kind === 'time') {
           const scheme = item.scheme;
           // Each set within the item becomes one work + within-item rest pair.
@@ -93,8 +98,8 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 itemIndex,
                 exerciseId: item.exerciseId,
                 durationSec: scheme.workSec,
-                setIndex: setIndex + 1,
-                totalSets: scheme.sets,
+                setIndex: setNumber(setIndex),
+                totalSets: setTotal,
                 side,
               });
               if (sideIndex < sides.length - 1 && transitionRestSec > 0) {
@@ -132,10 +137,11 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
                 reps: item.programmed?.repRange.min ?? scheme.reps,
                 repRange: item.programmed?.repRange,
                 durationSec: ex ? ex.tempoSecPerRep * scheme.reps : scheme.reps * 3,
-                setIndex: setIndex + 1,
-                totalSets: scheme.sets,
+                setIndex: setNumber(setIndex),
+                totalSets: setTotal,
                 loadUnit: item.programmed?.loadUnit,
                 prescribedWeightLb: item.programmed?.prescribedWeightLb,
+                band: item.programmed?.band,
                 previousReps: item.programmed?.previousReps,
                 nextSessionTarget: item.programmed?.nextSessionTarget,
                 recommendation: item.programmed?.recommendation,
@@ -185,13 +191,14 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
         });
       }
     }
-    if (blockIndex < plan.blocks.length - 1) {
+    const blockRestSec = block.restAfterSec ?? 10;
+    if (blockIndex < plan.blocks.length - 1 && blockRestSec > 0) {
       steps.push({
         kind: 'rest',
         blockIndex,
         round: 1,
         scope: 'block',
-        durationSec: 10,
+        durationSec: blockRestSec,
       });
     }
   });

@@ -26,7 +26,7 @@ import {
 } from './machine';
 import type { Exercise } from '../../domain/types';
 import { ARM_FOCUS, armTarget } from '../program/armFocus';
-import { ARM_FOCUS_ID } from '../../domain/timing';
+import { ARM_FOCUS_ID, CHEST_ARMS_ID } from '../../domain/timing';
 import type { ProgramExerciseLog, ProgramSessionLog, SetActual } from '../program/model';
 
 function sideLabel(side: WorkSide | undefined): string | null {
@@ -79,7 +79,7 @@ export function RestExercisePreview({
         <strong>{displayName}</strong>
       </div>
       <dl className="rest-preview-setup" aria-label="Exercise setup">
-        <div><dt>Load</dt><dd>{setupLoadLabel(exercise, step.prescribedWeightLb, step.loadUnit)}</dd></div>
+        <div><dt>Load</dt><dd>{setupLoadLabel(exercise, step.prescribedWeightLb, step.loadUnit, step.band)}</dd></div>
         <div><dt>Target</dt><dd>{setupTarget(step)}</dd></div>
         <div><dt>Set</dt><dd>{step.setIndex ?? 1} of {step.totalSets ?? 1}</dd></div>
         <div><dt>Equipment</dt><dd>{setupEquipmentLabel(exercise, step)}</dd></div>
@@ -142,6 +142,8 @@ function ManualPlayer() {
   const appendSession = usePlansStore((s) => s.appendSession);
   const appendProgramLog = useProgramStore((s) => s.appendLog);
   const arm = plan?.programSession?.programId === ARM_FOCUS_ID;
+  // Load-tracked programs log weight, band and effort with every set.
+  const tracked = arm || plan?.programSession?.programId === CHEST_ARMS_ID;
   const armLogs = useProgramStore(s => s.armLogs);
   const armSettings = useProgramStore(s => s.armSettings);
   const [actuals, setActuals] = useState<Record<number, SetActual | undefined>>({});
@@ -269,7 +271,7 @@ function ManualPlayer() {
   useEffect(() => {
     if (state.done && plan && startedAt != null) {
       const dur = Math.round((performance.now() - startedAt) / 1000);
-      if (arm && !loggedCount) {
+      if (tracked && !loggedCount) {
         setStartedAt(null);
         return;
       }
@@ -318,7 +320,7 @@ function ManualPlayer() {
                   (stepItem): stepItem is Extract<Step, { kind: 'work' }> =>
                     stepItem.kind === 'work' && stepItem.side != null,
                 ),
-              ...(arm && {actuals: stepIndexes.map(idx => repLogByStep[idx] == null ? null : actuals[idx] ?? null)}),
+              ...(tracked && {actuals: stepIndexes.map(idx => repLogByStep[idx] == null ? null : actuals[idx] ?? null)}),
               repsCompleted,
               skippedSetIndexes,
               recommendation: firstStep?.recommendation ?? item.programmed.recommendation ?? '',
@@ -343,11 +345,11 @@ function ManualPlayer() {
       }
       setStartedAt(null);
     }
-  }, [state.done, plan, startedAt, loggedCount, appendSession, state.steps, repLogByStep, appendProgramLog, arm, actuals]);
+  }, [state.done, plan, startedAt, loggedCount, appendSession, state.steps, repLogByStep, appendProgramLog, tracked, actuals]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (arm && e.target instanceof HTMLElement && e.target.closest('.tv-rep-controls') && e.key !== 'Escape') return;
+      if (tracked && e.target instanceof HTMLElement && e.target.closest('.tv-rep-controls') && e.key !== 'Escape') return;
       if (tvMode || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (
         e.target instanceof HTMLElement &&
@@ -363,14 +365,14 @@ function ManualPlayer() {
           else if (state.status === 'work' || state.status === 'rest') send({ type: 'pause' });
           break;
         case 'ArrowRight':
-          if (!arm || state.status === 'rest') send({ type: 'skipForward' });
+          if (!tracked || state.status === 'rest') send({ type: 'skipForward' });
           break;
         case 'ArrowLeft':
-          if (!arm) send({ type: 'skipBack' });
+          if (!tracked) send({ type: 'skipBack' });
           break;
         case 'r':
         case 'R':
-          if (!arm) send({ type: 'completeWork' });
+          if (!tracked) send({ type: 'completeWork' });
           break;
         case 'Escape':
           if (window.confirm('Abort the workout?')) {
@@ -383,7 +385,7 @@ function ManualPlayer() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state.status, tvMode, arm, navigate, plan]);
+  }, [state.status, tvMode, tracked, navigate, plan]);
 
   // Time-based progress across the whole plan. Sum of all step durations,
   // counting completed steps fully and the current step by its elapsed time.
@@ -426,12 +428,12 @@ function ManualPlayer() {
     .slice(state.stepIndex + 1)
     .find((s): s is Extract<Step, { kind: 'work' }> => s.kind === 'work');
   // A calibration change carries through the remaining sets and their rest previews.
-  const nextLoad = arm && nextWork && state.steps.slice(0, state.stepIndex)
+  const nextLoad = tracked && nextWork && state.steps.slice(0, state.stepIndex)
     .reduce<SetActual | undefined>((last, s, i) =>
       s.kind === 'work' && s.blockIndex === nextWork.blockIndex && s.itemIndex === nextWork.itemIndex && repLogByStep[i] != null
         ? actuals[i] ?? last : last, undefined);
   const previewStep = nextWork && nextLoad
-    ? { ...nextWork, prescribedWeightLb: nextLoad.weightLb, loadUnit: nextLoad.loadUnit }
+    ? { ...nextWork, prescribedWeightLb: nextLoad.weightLb, loadUnit: nextLoad.loadUnit, band: nextLoad.band ?? nextWork.band }
     : nextWork;
   const nextEx = nextWork ? byId.get(nextWork.exerciseId) : null;
   const nextExerciseName = nextEx && nextWork ? exerciseDisplayName(nextEx, nextWork) : null;
@@ -504,7 +506,7 @@ function ManualPlayer() {
       </div>
       <div>
         <strong>Load</strong>
-        <div className="muted">{ex && setupLoadLabel(ex, lastLoad?.weightLb ?? step.prescribedWeightLb, lastLoad?.loadUnit ?? step.loadUnit)}</div>
+        <div className="muted">{ex && setupLoadLabel(ex, lastLoad?.weightLb ?? step.prescribedWeightLb, lastLoad?.loadUnit ?? step.loadUnit, lastLoad?.band ?? step.band)}</div>
       </div>
       <div>
         <strong>Target</strong>
@@ -519,7 +521,7 @@ function ManualPlayer() {
         <div className="muted">{repLogLabel(currentItemLoggedReps)}</div>
       </div>
       <div>
-        <strong>{arm ? 'Goal' : 'Next'}</strong>
+        <strong>{tracked ? 'Goal' : 'Next'}</strong>
         <div className="muted">{step.nextSessionTarget ?? 'Beat previous total'}</div>
       </div>
     </div>
@@ -601,10 +603,10 @@ function ManualPlayer() {
                   scale={1}
                 />
                 <h2 aria-live="polite">{currentExerciseName}</h2>
-                {(tvMode || arm) && isProgramRepStep ? (
+                {(tvMode || tracked) && isProgramRepStep ? (
                   <>
                     <p className="muted">{ex.cues[0]}</p>
-                    {arm && <>
+                    {tracked && <>
                       <p>{step.recommendation}</p>
                       <p>↑ then ← → Adjust load · OK on weight switches single / each</p>
                     </>}
@@ -675,19 +677,19 @@ function ManualPlayer() {
                   <div className="big-timer">{fmtTime(remainSec)}</div>
                 )}
               </div>
-              {(tvMode || arm) && isProgramRepStep ? (
+              {(tvMode || tracked) && isProgramRepStep ? (
                 <section className="program-step-panel tv-set-panel" aria-label="Log this set">
                   {programDetails}
                   <TvRepControls
-                    initialLoad={arm ? {weightLb: lastLoad?.weightLb ?? step.prescribedWeightLb ?? 5,
-                      loadUnit: lastLoad?.loadUnit ?? step.loadUnit ?? 'each', clean: true} : undefined}
+                    initialLoad={tracked ? {weightLb: lastLoad?.weightLb ?? step.prescribedWeightLb ?? (arm ? 5 : 0),
+                      loadUnit: lastLoad?.loadUnit ?? step.loadUnit ?? 'each', ...((lastLoad?.band ?? step.band) && {band: lastLoad?.band ?? step.band}), clean: true} : undefined}
                     stepLb={block?.items[step.itemIndex].programmed?.weightStepLb}
                     key={state.stepIndex}
                     initialReps={currentSetLoggedValue ?? previousSetReps ?? step.reps ?? 0}
                     disabled={state.status !== 'work'}
                     onComplete={(reps, actual) => {
                       if (state.status !== 'work') return;
-                      if (arm) setActuals(prev => ({...prev, [state.stepIndex]: actual}));
+                      if (tracked) setActuals(prev => ({...prev, [state.stepIndex]: actual}));
                       setRepLogByStep((prev) => ({ ...prev, [state.stepIndex]: reps }));
                       dispatch({ type: 'completeWork' });
                     }}
@@ -736,8 +738,8 @@ function ManualPlayer() {
         )}
         {state.status === 'finished' && (
           <div className="player-center">
-            <h2>{arm && !loggedCount ? 'Workout skipped' : 'Workout complete'}</h2>
-            {arm ? <p>{loggedCount > 0
+            <h2>{tracked && !loggedCount ? 'Workout skipped' : 'Workout complete'}</h2>
+            {tracked ? <p>{loggedCount > 0
               ? `${plan.name} · ${loggedCount} entries logged`
               : 'All sets skipped. Your scheduled day is still available.'}</p>
               : <p className="muted">Nice work.</p>}
@@ -770,7 +772,7 @@ function ManualPlayer() {
 
       {state.status !== 'idle' && state.status !== 'finished' && (
         <footer className="player-controls">
-          {!tvMode && !arm && (
+          {!tvMode && !tracked && (
             <button
               type="button"
               aria-label="Skip back"
@@ -798,11 +800,11 @@ function ManualPlayer() {
               Pause
             </button>
           )}
-          {((!tvMode && !arm) || !isProgramRepStep || isRest) && (
+          {((!tvMode && !tracked) || !isProgramRepStep || isRest) && (
             <button
               type="button"
               aria-label={tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : 'Skip forward'}
-              disabled={(tvMode || arm) && state.status !== 'work' && state.status !== 'rest'}
+              disabled={(tvMode || tracked) && state.status !== 'work' && state.status !== 'rest'}
               onClick={() => dispatch({ type: 'skipForward' })}
             >
               {tvMode ? (isRest ? 'Skip rest' : 'Skip exercise') : '⏭'}
