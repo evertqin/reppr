@@ -1,5 +1,5 @@
 import type { Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
-import { capSetRestSec } from '../../domain/timing';
+import { capSetRestSec, exerciseTransitionRestSec } from '../../domain/timing';
 
 export type WorkSide = 'right' | 'left';
 
@@ -164,13 +164,14 @@ export function buildSteps(plan: WorkoutPlan, byId: ReadonlyMap<string, Exercise
           }
         }
         // Inter-item rest (skip after last item of a round).
-        if (itemIndex < block.items.length - 1 && block.interItemRestSec > 0) {
+        const exerciseRestSec = exerciseTransitionRestSec(block, item);
+        if (itemIndex < block.items.length - 1 && exerciseRestSec > 0) {
           steps.push({
             kind: 'rest',
             blockIndex,
             round: r,
             scope: 'item',
-            durationSec: block.interItemRestSec,
+            durationSec: exerciseRestSec,
           });
         }
       });

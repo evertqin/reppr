@@ -1,0 +1,5 @@
+[
+  {"exerciseId":"heavy-dumbbell-lateral-raise","variant":"each","seconds":4,"azimuth":0,"height":0.92,"span":2.24,"hold":0.10},
+  {"exerciseId":"overhead-tricep-extension","variant":"single","seconds":3,"azimuth":120,"height":1.08,"span":2.60,"hold":0.02},
+  {"exerciseId":"dumbbell-curl","variant":"each","seconds":3,"azimuth":47,"height":0.92,"span":2.16,"hold":0.02}
+]

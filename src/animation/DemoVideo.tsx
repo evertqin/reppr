@@ -32,9 +32,9 @@ export function useSessionDemos(planId?:string) {
   return pack?.planId===planId ? pack?.manifest : undefined;
 }
 
-interface Props { entry:DemoEntry; paused?:boolean; label:string; fallback:ReactNode }
+interface Props { progress?:number; entry:DemoEntry; paused?:boolean; label:string; fallback:ReactNode }
 
-export function DemoVideo({entry, paused, label, fallback}:Props){
+export function DemoVideo({entry, progress, paused, label, fallback}:Props){
   const video=useRef<HTMLVideoElement>(null);
   const [reduced,setReduced]=useState(prefersReducedMotion);
   const [failed,setFailed]=useState(false);
@@ -77,6 +77,13 @@ export function DemoVideo({entry, paused, label, fallback}:Props){
     document.addEventListener('visibilitychange',sync);
     return ()=>{attempt++;document.removeEventListener('visibilitychange',sync)};
   },[active,paused,entry]);
+
+  useEffect(()=>{
+    const el=video.current;
+    if (!el || !playing || progress == null || !Number.isFinite(el.duration)) return;
+    const expected = progress * el.duration;
+    if (Math.abs(expected-el.currentTime) > 0.25) el.currentTime=expected;
+  },[progress,playing]);
 
   return <div className="demo-media">
     {(!active||!playing) && <>

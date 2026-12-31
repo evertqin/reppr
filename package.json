@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "preview:tv": "node scripts/tv-preview.mjs",
     "dev": "vite",
+    "demos:stage-web": "tsx tools/demos/stage-web.ts",
+    "demos:coverage": "vite-node tools/demos/coverage.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext .ts,.tsx",
@@ -18,7 +21,13 @@
     "llm:enrich-exercises:dry": "tsx tools/llm/enrich-exercises/index.ts --dry-run",
     "llm:gen-engine": "tsx tools/llm/gen-engine/index.ts",
     "llm:gen-engine:promote": "tsx tools/llm/gen-engine/index.ts --promote",
-    "llm:gen-engine:dry": "tsx tools/llm/gen-engine/index.ts --dry-run"
+    "llm:gen-engine:dry": "tsx tools/llm/gen-engine/index.ts --dry-run",
+    "deploy:tv": "node scripts/tv.mjs deploy",
+    "tv:connect": "node scripts/tv.mjs connect",
+    "tv:launch": "node scripts/tv.mjs launch",
+    "tv:screenshot": "node scripts/tv.mjs screenshot",
+    "tv:logs": "node scripts/tv.mjs logs",
+    "tv:test": "node scripts/tv.mjs test"
   },
   "dependencies": {
     "clsx": "^2.1.1",

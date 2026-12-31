@@ -14,6 +14,7 @@ interface ProgramStoreState {
   selectedDayId: string | null;
   logs: ProgramSessionLog[];
   selectDay: (dayId: string | null) => void;
+  confirmGuided: (log: ProgramSessionLog) => void;
   appendLog: (log: ProgramSessionLog) => void;
   resetProgram: () => void;
 }
@@ -33,6 +34,13 @@ export const useProgramStore = create<ProgramStoreState>()(
         set((state) => ({ armSettings: { ...state.armSettings, ...changes } })),
       selectProgram: (activeProgramId) => set({ activeProgramId }),
       selectDay: (dayId) => set({ selectedDayId: dayId }),
+      confirmGuided: (log) =>
+        set((state) => {
+          const key = log.programId === ARM_FOCUS_ID ? 'armLogs' : 'logs';
+          const rows = state[key];
+          if (log.guided !== 'confirmed' || rows[0]?.id !== log.id || rows[0].guided !== 'unconfirmed') return state;
+          return { [key]: [log, ...rows.slice(1)] };
+        }),
       appendLog: (log) =>
         set((state) => {
           // Arm logs contain one entry per completed lifting day. Their count is the cursor.
@@ -41,7 +49,7 @@ export const useProgramStore = create<ProgramStoreState>()(
               log.optionalDay ||
               log.sessionNumber !== state.armLogs.length + 1 ||
               log.sessionNumber > 60 ||
-              log.exercises.every((e) => e.repsCompleted.every((r) => r == null))
+              (!log.guided && log.exercises.every((e) => e.repsCompleted.every((r) => r == null)))
             )
               return state;
             return { armLogs: [log, ...state.armLogs] };

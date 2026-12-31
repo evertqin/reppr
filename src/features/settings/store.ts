@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 export type Theme = 'auto' | 'light' | 'dark';
 
 export interface SettingsState {
+  manualLogging: boolean;
   beepsEnabled: boolean;
   ttsEnabled: boolean;
   ttsVoice: string | null;
@@ -25,6 +26,7 @@ export interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
+      manualLogging: false,
       beepsEnabled: true,
       ttsEnabled: true,
       ttsVoice: null,

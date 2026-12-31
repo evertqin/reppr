@@ -103,6 +103,8 @@ const fs = require('node:fs'),
     const read = (p, k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, k);
     const ed = await read(b, 'reppr:program-editions:v1');
     assert.deepEqual(ed.versions[0], expected);
+    await btn(b, 'Mode · Follow along').click();
+    await btn(b, 'Start workout').focus();
     await b.keyboard.press('Enter');
     await btn(b, 'Start').waitFor();
     await shot(b, 'player');

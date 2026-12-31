@@ -115,7 +115,7 @@ export function armTarget(
   const reps = last?.repsCompleted ?? [];
   const actuals = last?.actuals ?? [];
   const recorded = actuals.find((a) => a != null);
-  const unit = recorded?.loadUnit ?? template.loadUnit ?? 'each';
+  const unit = recorded?.loadUnit ?? last?.guidedUnit ?? template.loadUnit ?? 'each';
   const load = recorded?.weightLb ?? last?.targetWeightLb ?? template.startWeightLb;
   const complete =
     last &&
@@ -155,6 +155,7 @@ export function armTarget(
       reps
         .map((r, i) => {
           const a = actuals[i];
+          if (last.guidedTargets && !a && !last.skippedSetIndexes.includes(i)) return 'Guided · unconfirmed';
           return r == null || !a ? 'Skipped' : `${r} × ${a.weightLb} lb ${a.loadUnit}`;
         })
         .join(' / '),
@@ -184,7 +185,7 @@ export function armSession(
     const bonus = template.direct && volume >= 10 ? (cursor % 5 === 4 ? volume - 10 : 1) : 0;
     return {
       ...template,
-      loadUnit: last?.loadUnit ?? template.loadUnit,
+      loadUnit: last?.loadUnit ?? history[0]?.guidedUnit ?? template.loadUnit,
       sets: week === 11 ? Math.max(1, template.sets + bonus - 1) : template.sets + bonus,
       restSec: settings.restSec || (week === 11 ? 180 : template.restSec),
     };

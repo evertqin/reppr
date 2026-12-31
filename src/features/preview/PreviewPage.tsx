@@ -6,13 +6,13 @@ import { buildLibrary, findExercises } from '../../data/exercises';
 import { activeUserEnrichments } from '../../storage/enrichments';
 import { estimateDurationSec } from '../generator';
 import { ExerciseAnimation } from '../../animation/registry';
+import { setupLoadLabel } from '../player/exerciseSetup';
 import type { Exercise, PlanBlock, PlanItem, WorkoutPlan } from '../../domain/types';
 
 function fmtScheme(item: PlanItem, exercise: Exercise | undefined): string {
   if (item.programmed) {
-    const weight = item.programmed.prescribedWeightLb > 0
-      ? `${item.programmed.prescribedWeightLb} lb each`
-      : 'Bodyweight';
+    const weight = setupLoadLabel(exercise ?? { id: item.exerciseId, equipment: ['dumbbells'] },
+      item.programmed.prescribedWeightLb, item.programmed.loadUnit);
     return `${weight} · ${item.scheme.sets} × ${item.programmed.repRange.min}-${item.programmed.repRange.max} reps`;
   }
   const s = item.scheme;

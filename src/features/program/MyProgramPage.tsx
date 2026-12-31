@@ -1,3 +1,6 @@
+import { defaultVariant } from '../../animation/resolveDemo';
+import { primeAudio } from '../../audio/beeps';
+import { guidedSets } from '../player/guided';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buildLibrary } from '../../data/exercises';
@@ -29,6 +32,7 @@ function fmtWeight(weightLb: number): string {
 
 export function MyProgramPage() {
   const navigate = useNavigate();
+  const manual = useSettingsStore(s => s.manualLogging);
   const tvMode = useSettingsStore((state) => state.tvMode);
   const setTvMode = useSettingsStore((state) => state.setTvMode);
   const {
@@ -109,14 +113,18 @@ export function MyProgramPage() {
       selectedDay.exercises.map((exercise) => {
         const key = `${selectedDay.id}:${exercise.exerciseId}`;
         const last = latestByExercise[key];
-        const previousReps = normalizeLoggedReps(last);
+        const invalid = last?.guidedTargets && (last.skippedSetIndexes.length ||
+          last.actuals?.some(a => !a?.clean || a.weightLb !== last.actuals?.[0]?.weightLb || a.loadUnit !== last.actuals?.[0]?.loadUnit));
+        const previousReps = invalid ? [] : normalizeLoggedReps(last);
         const target = resolveExerciseTarget({
           program: HYPERTROPHY_PROGRAM,
           template: exercise,
           week,
           previousReps,
-          previousWeightLb: last?.targetWeightLb,
+          previousWeightLb: last?.actuals?.find(a => a)?.weightLb ?? last?.targetWeightLb,
         });
+        if (last?.guidedTargets && last.repsCompleted.every(r => r == null) && !last.skippedSetIndexes.length)
+          target.previousPerformance = 'Guided · unconfirmed';
         return [exercise.exerciseId, target];
       }),
     );
@@ -132,10 +140,22 @@ export function MyProgramPage() {
     });
   if (!session) plan.estimatedDurationSec = estimateDurationSec(plan, byId);
 
+  if (!manual) {
+    if (!arm) {
+      for (const item of plan.blocks[0].items) {
+        const last = latestByExercise[selectedDay.id + ':' + item.exerciseId];
+        if (item.programmed) item.programmed.loadUnit =
+          last?.actuals?.find(a => a)?.loadUnit ?? last?.guidedUnit ?? defaultVariant(item.exerciseId);
+      }
+    }
+    plan.estimatedDurationSec = 8 + guidedSets(plan, byId).reduce((sum, s) => sum + (s.elapsedTarget + s.rest) / 1000, 0);
+  }
+
   const onStartWorkout = () => {
     if (arm && plan.programSession) plan.programSession.edition = key(edition??starter);
     upsertPlan(plan);
-    navigate(`/play/${plan.id}`);
+    if (!manual) primeAudio();
+    navigate(`/play/${plan.id}`, { state: { guided: !manual, practice: !arm && selectedDay.id !== scheduledDay.id } });
   };
 
   return (
@@ -187,6 +207,12 @@ export function MyProgramPage() {
 
       {arm && <div className="row"><button onClick={()=>navigate('/program/editor')}>Edit program</button><button onClick={()=>navigate('/program/editor?preview=1')}>Preview day</button></div>}
       {switchProgram}
+      <div className="row">
+        <button onClick={() => useSettingsStore.setState({manualLogging: !manual})}>
+          Mode · {manual ? 'Manual logging' : 'Follow along'}
+        </button>
+        {!manual && <span className="muted">{!arm && selectedDay.id !== scheduledDay.id ? 'Practice · schedule unchanged' : 'Automatic sets and rests · optional review'}</span>}
+      </div>
       {arm ? (
         <section>
           <h3>{ARM_FOCUS.phases.find((p) => p.weekStart <= week && week <= p.weekEnd)?.label}</h3>
@@ -198,7 +224,7 @@ export function MyProgramPage() {
             {week === 1 && ' Try curls at 25 lb per hand and adjust before logging.'}
           </p>
           <p className="muted">
-            Estimates use the top of each range and include weight changes. Longer rests may trim
+            {manual ? 'Estimates use the top of each range and include weight changes.' : 'Follow along starts at the low end of each rep range.'} Longer rests may trim
             sets.
           </p>
           <div className="row">
@@ -289,7 +315,7 @@ export function MyProgramPage() {
       <section>
         <h3 style={{ marginBottom: 10 }}>Session Overview</h3>
         <ul className="plan-list">
-          {selectedDay.exercises.map((exercise) => {
+          {selectedDay.exercises.map((exercise, index) => {
             const target = exerciseTargets[exercise.exerciseId];
             const previous =
               target.previousPerformance ??
@@ -306,7 +332,7 @@ export function MyProgramPage() {
                     {byId.get(exercise.exerciseId)?.name ?? exercise.exerciseId}
                   </div>
                   <div className="muted">
-                    {exercise.loadUnit === 'single'
+                    {plan.blocks[0].items[index].programmed?.loadUnit === 'single'
                       ? target.targetWeightLb + ' lb single'
                       : fmtWeight(target.targetWeightLb)}
                     {arm && byId.get(exercise.exerciseId)?.unilateral ? ' · each side' : ''} x{' '}
@@ -347,7 +373,7 @@ function ArmHistory({
       {logs.map((log) => (
         <details key={log.id}>
           <summary>
-            Week {log.week} · {log.dayLabel}
+            Week {log.week} · {log.dayLabel}{log.guided && ` · Guided · ${log.guided}`}
           </summary>
           {log.exercises.map((e) => (
             <p key={e.exerciseId}>
@@ -356,6 +382,9 @@ function ArmHistory({
               {e.repsCompleted
                 .map((rep, i) => {
                   const a = e.actuals?.[i];
+                  if (log.guided === 'unconfirmed' && !e.skippedSetIndexes.includes(i)) {
+                    return `${e.guidedTargets?.[i]} planned · unconfirmed`;
+                  }
                   return a
                     ? `${rep} × ${a.weightLb} lb ${a.loadUnit}${a.clean ? '' : ' (form break)'}${a.repsLeft == null ? '' : ' · ' + a.repsLeft + ' left'}`
                     : 'Skipped';

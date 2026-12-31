@@ -148,3 +148,27 @@ The `tests/offline.test.ts` suite stubs `fetch` and `XMLHttpRequest` and asserts
 ## License
 
 Private project, all rights reserved (no public license attached).
+
+## Hands-free workouts
+
+In **My Program**, choose **Start workout** once. **Follow along** is the
+default for scheduled workouts on the web and Android TV. After eight seconds,
+the guide counts reps at the exercise tempo, using the low end of each range.
+During rests it shows the next side, load and exercise. Missing videos leave
+the timer and written cues available.
+
+Press OK to pause or resume. Pause to exit early. During rest you can add
+30 seconds, repeat the last set or skip the rest. Returning from the background
+requires Resume.
+
+The summary saves a scheduled workout once and advances one day. Leave it as
+**Guided · unconfirmed** to hold your weight, confirm all targets, or use
+**Review sets** to correct reps, weight, units, skips or form. Confirming updates
+that session. Practice and early exit leave the schedule unchanged. Choose
+**Manual logging** before starting to record each set as you go.
+
+## Android TV
+
+Open **12-Week Arm Focus → Start workout** to train. Practice days leave the
+program cursor unchanged. See [Android TV](android/README.md) for the shared
+program export, isolated emulator recording, and guarded device commands.

@@ -193,6 +193,7 @@ describe('TV workout controls', () => {
     expect(JSON.parse(localStorage.getItem('reppr:settings:v2')!).state.tvMode).toBe(true);
     expect(document.activeElement).toHaveTextContent('Start workout');
     press('Enter');
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus();
+    expect(screen.getByText('Get ready')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
   });
 });

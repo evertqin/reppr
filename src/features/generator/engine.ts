@@ -15,7 +15,7 @@ import type {
   WorkoutPlan,
 } from '../../domain/types';
 import { ALL_MUSCLE_GROUPS, MUSCLE_GROUP_TIER } from '../../domain/types';
-import { capSetRestSec } from '../../domain/timing';
+import { capSetRestSec, exerciseTransitionRestSec } from '../../domain/timing';
 import { findExercises } from '../../data/exercises';
 import { createRng, type Rng } from '../../lib/rng';
 
@@ -164,7 +164,7 @@ export function estimateDurationSec(
     for (const item of block.items) {
       perRound += exerciseDurationSec(item, byId.get(item.exerciseId));
     }
-    perRound += Math.max(0, block.items.length - 1) * block.interItemRestSec;
+    perRound += block.items.slice(0, -1).reduce((sum, item) => sum + exerciseTransitionRestSec(block, item), 0);
     let blockSec = perRound * block.rounds;
     blockSec += Math.max(0, block.rounds - 1) * block.interRoundRestSec;
     total += blockSec;

@@ -623,3 +623,42 @@ button.big {
 .rest-preview-demo .demo-media { width: 100%; }
 .rest-preview-demo:has(.demo-media) { display: flex; }
 .rest-preview:has(.demo-media) .rest-preview-copy { grid-column: auto; }
+
+.guide { font-size: clamp(1rem, 2.4vh, 1.6rem); padding: clamp(16px, 3vh, 36px); }
+.guide-head { display: flex; justify-content: space-between; gap: 1rem; color: var(--accent); }
+.guide-body { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4%; align-items: center; min-height: 52vh; }
+.guide .player-anim { min-width: 0; }
+.guide .player-anim > :is(svg,.demo-media) { max-height: 48vh; max-width: 100%; }
+.guide-count { font-size: clamp(2.3rem, 6.5vh, 5rem); font-variant-numeric: tabular-nums; font-weight: 750; margin: .25em 0; }
+.guide .row { flex-wrap: wrap; margin-top: 1em; gap: .7em; }
+.guide .progress { height: .4em; }
+.guide h2 { line-height: 1.15; margin: .5em 0; }
+@media (max-width: 660px) {
+  .guide-body { grid-template-columns: 1fr; gap: 0; }
+  .guide .player-anim > :is(svg,.demo-media) { max-height: 25vh; }
+}
+
+/* Preparation and rest show the same setup the player will use for that set. */
+.rest-preview-header { display: grid; gap: 3px; }
+.rest-preview-setup {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.rest-preview-setup > div {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+.rest-preview-setup dt { color: var(--fg-dim); font-size: 0.85rem; }
+.rest-preview-setup dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.tv-mode .player-rest { max-width: 1440px; }
+.tv-mode .rest-preview-header strong { font-size: 1.7rem; }
+.tv-mode .rest-preview-setup dd { font-size: 1.35rem; }
+.tv-mode .rest-preview-setup dt { font-size: 1.05rem; }
+@media (min-width: 950px) {
+  .rest-preview-setup { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -21,10 +21,11 @@ function key(...keys: string[]) {
 }
 afterEach(() => {
   cleanup();
+  useSettingsStore.setState({ manualLogging: false });
   useProgramStore.getState().resetProgram();
 });
 it('selects by remote, saves actuals and optional effort, resumes and stops after 60', () => {
-  useSettingsStore.setState({ tvMode: true, ttsEnabled: false, beepsEnabled: false });
+  useSettingsStore.setState({ tvMode: true, manualLogging: true, ttsEnabled: false, beepsEnabled: false });
   render(
     <MemoryRouter>
       <Routes>

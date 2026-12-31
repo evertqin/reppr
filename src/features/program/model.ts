@@ -1,5 +1,5 @@
 import type { ConfigInput, Exercise, PlanItem, WorkoutPlan } from '../../domain/types';
-import { ARM_FOCUS_ID, capSetRestSec } from '../../domain/timing';
+import { ARM_FOCUS_ID, HYPERTROPHY_ID, MAX_SET_REST_SEC, capSetRestSec } from '../../domain/timing';
 
 export interface ProgramRepRange {
   min: number;
@@ -54,6 +54,8 @@ export interface SetActual {
 }
 
 export interface ProgramExerciseLog {
+  guidedTargets?: number[];
+  guidedUnit?: 'single' | 'each';
   exerciseId: string;
   targetWeightLb: number;
   repRange: ProgramRepRange;
@@ -66,6 +68,7 @@ export interface ProgramExerciseLog {
 }
 
 export interface ProgramSessionLog {
+  guided?: 'confirmed' | 'unconfirmed';
   edition?: string;
   id: string;
   programId: string;
@@ -178,7 +181,7 @@ const OPTIONAL_DAY: ProgramDayTemplate = {
 };
 
 export const HYPERTROPHY_PROGRAM: ProgramDefinition = {
-  id: 'hypertrophy-12w-v1',
+  id: HYPERTROPHY_ID,
   name: '12-Week Hypertrophy',
   weeks: 12,
   dumbbellMaxLb: 50,
@@ -343,7 +346,7 @@ export function createProgramPlan(params: {
         kind: 'main',
         label: day.label,
         rounds: 1,
-        interItemRestSec: armFocus ? Math.max(150, ...day.exercises.map((e) => e.restSec)) : 20,
+        interItemRestSec: armFocus ? Math.max(150, ...day.exercises.map((e) => e.restSec)) : MAX_SET_REST_SEC,
         interRoundRestSec: 0,
         items,
       },
@@ -384,7 +387,7 @@ export function buildProgramExerciseLookup(logs: ProgramSessionLog[]): Record<st
   const lookup: Record<string, ProgramExerciseLog> = {};
   for (const session of logs) {
     for (const ex of session.exercises) {
-      lookup[`${session.dayId}:${ex.exerciseId}`] = ex;
+      lookup[`${session.dayId}:${ex.exerciseId}`] ??= ex;
     }
   }
   return lookup;

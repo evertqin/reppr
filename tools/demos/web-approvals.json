@@ -1,0 +1,23 @@
+[
+  {
+    "exerciseId": "heavy-dumbbell-lateral-raise",
+    "video": "9052521bfaa79a5206dd6b5d367be268ffd0e902c4fa28e3dc67c3680873062f",
+    "poster": "627c50131532e992749d4c6355b50bbebbc302328c946bb742d56f87e1a658d9",
+    "rights": "Original REPPR trainer, motion and equipment. See ASSETS.md.",
+    "review": "2026-12-29 pilot pose, seam and encoding inspection"
+  },
+  {
+    "exerciseId": "overhead-tricep-extension",
+    "video": "ed8458dc18795f39a44627cd60590e04c0cf4ad7277afffcdfa3b24b10925b1d",
+    "poster": "f237f8034e51fd8668cfe51ca8d7bf136a53e9a9c65b2cd75b8fa4fc6dc66854",
+    "rights": "Original REPPR trainer, motion and equipment. See ASSETS.md.",
+    "review": "2026-12-29 pilot pose, seam and encoding inspection"
+  },
+  {
+    "exerciseId": "dumbbell-curl",
+    "video": "17b0e362f71e3ae88c44bd21b9cbf151fb2dc91769c573e24183701e86b512eb",
+    "poster": "7bacb5e9b35df2bdbb688ff5b4f7160e3c551cb7f8b5460bb88ff5f9c2c26e81",
+    "rights": "Original REPPR trainer, motion and equipment. See ASSETS.md.",
+    "review": "2026-12-29 pilot pose, seam and encoding inspection"
+  }
+]

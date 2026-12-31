@@ -26,7 +26,7 @@ export function getRenderer(key: string): AnimationRenderer {
 export function ExerciseAnimation(props: AnimationRendererProps) {
   if (props.demo) {
     return <DemoVideo key={props.demo.video.sha256} entry={props.demo} label={props.ariaLabel}
-      paused={props.paused} fallback={<div className="exercise-instructions">
+      progress={props.repProgress} paused={props.paused} fallback={<div className="exercise-instructions">
         {props.exercise?.instructions.join(' ')}
       </div>} />;
   }

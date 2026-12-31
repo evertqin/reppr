@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { GuidedPlayer } from './GuidedPlayer';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { usePlansStore } from '../history/store';
 import { useSettingsStore } from '../settings/store';
 import { buildLibrary } from '../../data/exercises';
@@ -13,6 +14,7 @@ import { useTicker } from './useTicker';
 import { useWakeLock } from './useWakeLock';
 import { useTvNavigation } from './useTvNavigation';
 import { TvRepControls } from './TvRepControls';
+import { setupEquipmentLabel, setupLoadLabel, setupTarget } from './exerciseSetup';
 import { useProgramStore } from '../program/store';
 import {
   buildSteps,
@@ -49,18 +51,6 @@ function fmtTime(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function stepSummary(step: Extract<Step, { kind: 'work' }> | null): string | null {
-  if (!step) return null;
-  if (step.repRange) return `${step.repRange.min}-${step.repRange.max} reps`;
-  if (step.reps != null) return `${step.reps} reps`;
-  return `${step.durationSec ?? 0} seconds`;
-}
-
-function weightLabel(weightLb: number | undefined, unit = 'each'): string {
-  if (!weightLb || weightLb <= 0) return 'Bodyweight';
-  return `${weightLb} lb ${unit}`;
-}
-
 function repLogLabel(values: Array<number | null>): string {
   if (values.length === 0) return 'No logged sets';
   return values.map((value) => (value == null ? '_' : String(value))).join(' / ');
@@ -71,24 +61,31 @@ export function RestExercisePreview({
   step,
   demo,
   paused,
+  heading = 'Next up',
 }: {
   demo?: DemoEntry;
   paused?: boolean;
+  heading?: string;
   exercise: Exercise;
   step: Extract<Step, { kind: 'work' }>;
 }) {
-  const summary = stepSummary(step);
   const displayName = exerciseDisplayName(exercise, step);
   const loopMs = Math.max(400, Math.round(exercise.tempoSecPerRep * 1000));
 
   return (
     <aside className="rest-preview" aria-label={`Next exercise: ${displayName}`}>
       <div className="rest-preview-header">
-        <span className="muted">Next up</span>
+        <span className="muted">{heading}</span>
         <strong>{displayName}</strong>
-        {step.loadUnit && <strong>{weightLabel(step.prescribedWeightLb, step.loadUnit)}</strong>}
-        {summary && <span className="muted">{summary}</span>}
       </div>
+      <dl className="rest-preview-setup" aria-label="Exercise setup">
+        <div><dt>Load</dt><dd>{setupLoadLabel(exercise, step.prescribedWeightLb, step.loadUnit)}</dd></div>
+        <div><dt>Target</dt><dd>{setupTarget(step)}</dd></div>
+        <div><dt>Set</dt><dd>{step.setIndex ?? 1} of {step.totalSets ?? 1}</dd></div>
+        <div><dt>Equipment</dt><dd>{setupEquipmentLabel(exercise, step)}</dd></div>
+        {step.side && <div><dt>Side</dt><dd>{step.side === 'right' ? 'Right' : 'Left'}</dd></div>}
+        {step.reps != null && <div><dt>Tempo</dt><dd>{exercise.tempoSecPerRep}s per rep</dd></div>}
+      </dl>
       <div className="rest-preview-demo">
         <ExerciseAnimation
           demo={demo}
@@ -129,6 +126,15 @@ export function RestExercisePreview({
 }
 
 export function PlayerPage() {
+  const { planId } = useParams();
+  const { state } = useLocation();
+  const plan = usePlansStore(s => s.plans.find(p => p.id === planId));
+  if (state?.guided && plan?.programSession)
+    return <GuidedPlayer key={plan.id} plan={plan} practice={!!state.practice} />;
+  return <ManualPlayer />;
+}
+
+function ManualPlayer() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
   const plan = usePlansStore((s) => s.plans.find((p) => p.id === planId));
@@ -422,8 +428,8 @@ export function PlayerPage() {
   // A calibration change carries through the remaining sets and their rest previews.
   const nextLoad = arm && nextWork && state.steps.slice(0, state.stepIndex)
     .reduce<SetActual | undefined>((last, s, i) =>
-      s.kind === 'work' && s.itemIndex === nextWork.itemIndex && repLogByStep[i] != null
-        ? actuals[i] : last, undefined);
+      s.kind === 'work' && s.blockIndex === nextWork.blockIndex && s.itemIndex === nextWork.itemIndex && repLogByStep[i] != null
+        ? actuals[i] ?? last : last, undefined);
   const previewStep = nextWork && nextLoad
     ? { ...nextWork, prescribedWeightLb: nextLoad.weightLb, loadUnit: nextLoad.loadUnit }
     : nextWork;
@@ -431,6 +437,9 @@ export function PlayerPage() {
   const nextExerciseName = nextEx && nextWork ? exerciseDisplayName(nextEx, nextWork) : null;
 
   const nextDemo = resolveDemo(manifest, nextEx ?? undefined, nextWork?.side, previewStep?.loadUnit);
+  const firstWork = state.steps.find((s): s is Extract<Step, { kind: 'work' }> => s.kind === 'work');
+  const firstEx = firstWork && byId.get(firstWork.exerciseId);
+  const preparing = state.status === 'idle' || state.status === 'countdown';
   const stepDurationSec = step?.durationSec ?? 0;
   const remainSec = Math.max(0, stepDurationSec - state.elapsedMs / 1000);
   const isWork = step?.kind === 'work';
@@ -474,7 +483,7 @@ export function PlayerPage() {
       : [];
   const currentItemLoggedReps = currentItemRepIndexes.map((idx) => repLogByStep[idx] ?? null);
   const lastLoad = currentItemRepIndexes.filter(i => i <= state.stepIndex && repLogByStep[i] != null)
-    .map(i => actuals[i]).pop();
+    .map(i => actuals[i]).filter((actual): actual is SetActual => !!actual).pop();
   const currentSetLoggedValue = repLogByStep[state.stepIndex];
   const previousSetReps = currentItemRepIndexes
     .filter((idx) => {
@@ -494,8 +503,8 @@ export function PlayerPage() {
         <div className="muted">{step.setIndex ?? 1} / {step.totalSets ?? 1}</div>
       </div>
       <div>
-        <strong>{arm ? 'Planned load' : 'Load'}</strong>
-        <div className="muted">{weightLabel(step.prescribedWeightLb, step.loadUnit)}</div>
+        <strong>Load</strong>
+        <div className="muted">{ex && setupLoadLabel(ex, lastLoad?.weightLb ?? step.prescribedWeightLb, lastLoad?.loadUnit ?? step.loadUnit)}</div>
       </div>
       <div>
         <strong>Target</strong>
@@ -541,27 +550,37 @@ export function PlayerPage() {
       {isWork && nextDemo && state.status === 'work' &&
         <link rel="preload" as="image" href={demoUrl(nextDemo.poster.path)} />}
       <div className="player-stage">
-        {state.status === 'idle' && (
-          <div className="player-center">
-            <h2>Ready?</h2>
-            <p className="muted">{plan.name}</p>
-            <button
-              type="button"
-              className="primary"
-              data-tv-primary
-              onClick={() => {
-                primeAudio();
-                setStartedAt(performance.now());
-                dispatch({ type: 'start' });
-              }}
-            >
-              Start
-            </button>
-          </div>
-        )}
-        {state.status === 'countdown' && (
-          <div className="player-center">
-            <div className="countdown">{state.countdown}</div>
+        {preparing && (
+          <div className={firstEx ? 'player-rest' : 'player-center'}>
+            <div className="player-center rest-countdown">
+              {state.status === 'idle' ? (
+                <>
+                  <h2>Ready?</h2>
+                  <p className="muted">{plan.name}</p>
+                  <button
+                    type="button"
+                    className="primary"
+                    data-tv-primary
+                    onClick={() => {
+                      primeAudio();
+                      setStartedAt(performance.now());
+                      dispatch({ type: 'start' });
+                    }}
+                  >
+                    Start
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h2>GET READY</h2>
+                  <div className="countdown">{state.countdown}</div>
+                </>
+              )}
+            </div>
+            {firstEx && firstWork && (
+              <RestExercisePreview exercise={firstEx} step={firstWork} heading="First up"
+                paused />
+            )}
           </div>
         )}
         {(state.status === 'work' || state.status === 'paused') &&

@@ -38,6 +38,7 @@ export default defineConfig({
     },
   },
   test: {
+    dir: 'tests',
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
